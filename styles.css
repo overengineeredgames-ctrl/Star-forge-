@@ -15,7 +15,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #83d8ff;outline-offset:3p
 .wordmark span{color:#75c8ff}
 .build-tag{color:#8195b2;font-size:9px;letter-spacing:.18em;border:1px solid #263650;padding:8px 10px;border-radius:4px;background:#07101dbb}
 .build-tag span{color:#79d8ff;margin-left:6px}
-.hud{position:absolute;top:88px;left:22px;width:min(235px,calc(100vw - 44px));padding:14px;border:1px solid #263650;border-radius:7px;background:#07101dcc;backdrop-filter:blur(12px);pointer-events:none}
+.hud{display:none;position:absolute;top:88px;left:22px;width:min(235px,calc(100vw - 44px));padding:14px;border:1px solid #263650;border-radius:7px;background:#07101dcc;backdrop-filter:blur(12px);pointer-events:none}
 .hud-label{color:#70c9f8;font-size:9px;letter-spacing:.2em;margin-bottom:12px}
 .hud-row{display:flex;align-items:baseline;gap:7px;margin-top:8px;color:#8094ae;font-size:9px;letter-spacing:.08em}
 .hud-row strong{margin-left:auto;color:#e6f2ff;font-size:11px;font-weight:650;letter-spacing:.04em}
@@ -60,7 +60,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #83d8ff;outline-offset:3p
   .dpad{display:none!important}
   .dpad-middle{display:none!important}
   .dpad button{display:none!important}
-  .thrust-control{position:absolute;left:145px;top:58%;transform:translateY(-50%);width:62px;height:205px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:13px;pointer-events:auto}
+  .thrust-control{position:absolute;left:16px;right:auto;top:auto;bottom:max(14px,env(safe-area-inset-bottom));transform:none;width:62px;height:205px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:13px;pointer-events:auto}
   .thrust-readout{display:flex;flex-direction:column;align-items:center;gap:5px;white-space:nowrap}
   .thrust-readout span{color:#83a0bd;font-size:7px;font-weight:800;letter-spacing:.1em;line-height:1}
   .thrust-readout strong{color:#86dcff;font-size:13px;line-height:1;font-variant-numeric:tabular-nums}
@@ -80,7 +80,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #83d8ff;outline-offset:3p
 @media(orientation:landscape) and (max-height:700px){
   .mobile-controls{display:none!important}
   .dpad button{display:none!important}
-  .thrust-control{left:135px;top:68%;height:205px}
+  .thrust-control{left:16px;right:auto;top:auto;bottom:8px;transform:none;height:205px}
   #vertical-thrust{height:155px}
   .right-flight-controls{right:14px;bottom:8px;gap:6px}
   .action-button{height:32px;min-width:104px}
