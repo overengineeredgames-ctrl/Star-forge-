@@ -1068,7 +1068,7 @@ function saveCurrentGame(showMessage = true) {
     writeSaveSlots(slots);
     if (showMessage) {
       saveGameButton.textContent = "SAVED!";
-      setTimeout(() => { saveGameButton.textContent = "SAVE"; }, 1100);
+      setTimeout(() => { saveGameButton.textContent = "SAVE " + activeSaveSlot; }, 1100);
     }
     return true;
   } catch (error) {
@@ -1110,6 +1110,7 @@ function refreshSaveUI() {
 }
 function startFreshSave(slotNumber) {
   activeSaveSlot = slotNumber;
+  saveGameButton.textContent = "SAVE " + slotNumber;
   activePlanet = starSystems[0].planet;
   activePlanetRadius = starSystems[0].radius;
   activeAtmosphereRadius = activePlanetRadius + 8.5;
@@ -1154,6 +1155,7 @@ function loadSave(slotNumber) {
   const snapshot = readSaveSlots()[String(slotNumber)];
   if (!snapshot || snapshot.version !== 1) return false;
   activeSaveSlot = slotNumber;
+  saveGameButton.textContent = "SAVE " + slotNumber;
   const systemIndex = Math.max(0,Math.min(starSystems.length-1,Number(snapshot.activeSystemIndex)||0));
   activePlanet = starSystems[systemIndex].planet;
   activePlanetRadius = starSystems[systemIndex].radius;
@@ -1235,6 +1237,7 @@ function renderSaveSlots() {
       remove.textContent = "DEL";
       remove.setAttribute("aria-label","Delete save slot " + slot);
       remove.addEventListener("click", () => {
+        if (!confirm("Delete Save Slot " + slot + "? This cannot be undone.")) return;
         const current = readSaveSlots();
         delete current[String(slot)];
         writeSaveSlots(current);
