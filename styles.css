@@ -215,3 +215,28 @@ button:focus-visible,a:focus-visible{outline:2px solid #83d8ff;outline-offset:3p
 @media(orientation:landscape) and (max-height:500px){
   .inventory-panel{top:48px}
 }
+
+
+/* Galactic shop: credits, stone sales, and fuel restocking. */
+.shop-panel{border-color:#4b6684;background:linear-gradient(155deg,#10243af7,#07101cf9)}
+.shop-wallet{display:flex;align-items:center;gap:7px;margin:14px 0 12px;padding:10px 12px;border:1px solid #665638;border-radius:7px;background:#241d10;color:#bda77b;font-size:8px;font-weight:900;letter-spacing:.14em}
+.shop-wallet strong{margin-left:auto;color:#ffe3a0;font-size:18px;font-variant-numeric:tabular-nums}
+.shop-wallet span{color:#d6b96e;font-size:9px}
+.shop-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px;padding:4px;border:1px solid #263d55;border-radius:8px;background:#071321}
+.shop-tab{height:34px;border:1px solid transparent;border-radius:6px;background:transparent;color:#819bb7;font-size:9px;font-weight:900;letter-spacing:.16em;touch-action:manipulation}
+.shop-tab.active{border-color:#4c8db4;background:#12324b;color:#c8edff;box-shadow:0 0 12px #2675a533}
+.shop-view[hidden]{display:none}
+.shop-field{display:block;margin:14px 0 6px;color:#8ca7c2;font-size:8px;font-weight:900;letter-spacing:.14em}
+.sell-controls{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sell-controls input{width:100%;min-width:0;height:40px;padding:0 12px;border:1px solid #3b5874;border-radius:7px;background:#081625;color:#e8f5ff;font:700 14px inherit;font-variant-numeric:tabular-nums;touch-action:manipulation}
+.shop-action{min-height:40px;padding:8px 12px;border:1px solid #5593b7;border-radius:7px;background:linear-gradient(135deg,#155275,#0d3049);color:#d7f3ff;font-size:9px;font-weight:900;letter-spacing:.12em;touch-action:manipulation}
+.shop-action:disabled{border-color:#354454;background:#111d2a;color:#617286;opacity:.8}
+.shop-note{min-height:26px;margin-top:9px;color:#8aa5bd;font-size:8px;line-height:1.5;letter-spacing:.04em}
+.shop-product{display:flex;align-items:center;gap:12px;margin:10px 0 14px;padding:14px;border:1px solid #38536c;border-radius:8px;background:#0a1929}
+.fuel-product-icon{display:grid;place-items:center;width:42px;height:42px;border:1px solid #4d718c;border-radius:9px;background:#102d43;font-size:22px}
+.shop-product>div:last-child{display:grid;gap:5px}
+.shop-product strong{color:#e5f3ff;font-size:10px;letter-spacing:.1em}
+.shop-product small{color:#8da6bd;font-size:8px}
+.shop-product b{color:#f4d58d;font-size:11px;letter-spacing:.08em}
+.buy-action{width:100%;border-color:#8b7443;background:linear-gradient(135deg,#5b4720,#302713);color:#ffe7ac}
+@media(pointer:coarse),(max-width:700px){.shop-panel{max-height:calc(100vh - 68px);overflow:auto}.shop-wallet{margin:10px 0}.shop-product{padding:10px}}
