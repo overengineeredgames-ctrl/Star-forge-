@@ -32,9 +32,30 @@
 
     <div id="scene" aria-label="STARFORGE 3D space flight prototype"></div>
     <header class="topbar">
-      <a class="wordmark" href="./" aria-label="STARFORGE home">STAR<span>FORGE</span></a>
+      <div class="topbar-left">
+        <a class="wordmark" href="./" aria-label="STARFORGE home">STAR<span>FORGE</span></a>
+        <button id="star-map-button" class="star-map-button" type="button" aria-label="Open star map"><span>✦</span> MAP</button>
+      </div>
       <div class="build-tag">EARLY PROTOTYPE <span>0.2</span></div>
+      <div class="fuel-panel" aria-label="Ship fuel">
+        <div class="fuel-heading"><span>FUEL</span><strong id="fuel-value">100%</strong></div>
+        <div class="fuel-track"><div id="fuel-fill" class="fuel-fill"></div></div>
+      </div>
     </header>
+    <section id="star-map-panel" class="star-map-panel" hidden aria-label="Star map">
+      <div class="star-map-header">
+        <div><span class="map-kicker">NAVIGATION SYSTEM</span><h2>STAR MAP</h2></div>
+        <button id="close-star-map" class="map-close" type="button" aria-label="Close star map">×</button>
+      </div>
+      <div class="star-map-canvas" aria-hidden="true">
+        <div class="map-orbit map-orbit-one"></div><div class="map-orbit map-orbit-two"></div>
+        <div class="map-star map-star-home">✦</div><div class="map-star map-star-blue">✦</div><div class="map-star map-star-pink">✦</div>
+        <div class="map-route"></div>
+      </div>
+      <div class="star-map-subtitle">KNOWN SYSTEMS · SELECT A DESTINATION TO WARP</div>
+      <div id="star-map-list" class="star-map-list"></div>
+      <div class="star-map-footer">WARP DRIVE USES 30% FUEL PER JUMP</div>
+    </section>
     <div class="reticle" aria-hidden="true"></div>
     <section class="hud" aria-live="polite" aria-hidden="true">
       <div class="hud-label">FLIGHT DATA</div>
@@ -70,7 +91,7 @@
     <div class="rotate-prompt">ROTATE YOUR DEVICE<span>STARFORGE IS DESIGNED TO BE PLAYED IN LANDSCAPE</span></div>
     <div class="loading" id="loading">INITIALIZING STARFORGE…</div>
   </main>
-  <script type="module" src="./src/main.js?v=vertical-joystick-sensitivity-1"></script>
+  <script type="module" src="./src/main.js?v=star-map-warp-fuel-1"></script>
 </body>
 </html>
 <!-- STARFORGE-LANDING-RETRY-20261209 -->
