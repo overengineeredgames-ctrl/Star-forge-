@@ -2,7 +2,10 @@ import * as THREE from "three";
 
 const mount = document.querySelector("#scene");
 const speedLabel = document.querySelector("#speed");
+const regionLabel = document.querySelector("#region");
+const statusLabel = document.querySelector("#flight-status");
 const loading = document.querySelector("#loading");
+const landingButton = document.querySelector("#landing-assist");
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x050914);
@@ -17,22 +20,23 @@ renderer.setSize(innerWidth, innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 mount.appendChild(renderer.domElement);
 
-// A procedural-looking starter planet.
+const planetRadius = 9;
+const atmosphereRadius = planetRadius + 3.8;
+const landingHeight = planetRadius + 1.15;
 const planet = new THREE.Mesh(
-  new THREE.SphereGeometry(9, 64, 48),
+  new THREE.SphereGeometry(planetRadius, 64, 48),
   new THREE.MeshStandardMaterial({ color: 0x245c82, roughness: 0.92, metalness: 0.02 })
 );
 planet.position.set(-3, -2, -18);
 scene.add(planet);
 
 const atmosphere = new THREE.Mesh(
-  new THREE.SphereGeometry(9.35, 48, 32),
+  new THREE.SphereGeometry(planetRadius + 0.35, 48, 32),
   new THREE.MeshBasicMaterial({ color: 0x4caeff, transparent: true, opacity: 0.10, side: THREE.BackSide })
 );
 atmosphere.position.copy(planet.position);
 scene.add(atmosphere);
 
-// Soft clouds of stars around the starting area.
 const starPositions = new Float32Array(2400 * 3);
 for (let i = 0; i < starPositions.length; i += 3) {
   starPositions[i] = (Math.random() - 0.5) * 900;
@@ -49,7 +53,6 @@ const sun = new THREE.DirectionalLight(0xffe2bd, 2.4);
 sun.position.set(18, 12, 15);
 scene.add(sun);
 
-// Simple custom scout ship built from basic geometry.
 const ship = new THREE.Group();
 const hull = new THREE.Mesh(
   new THREE.ConeGeometry(0.72, 3.3, 5),
@@ -83,7 +86,7 @@ ship.position.set(0, 0, 7);
 scene.add(ship);
 
 const keys = new Set();
-const touch = { forward: false, back: false, left: false, right: false, boost: false };
+const touch = { forward: false, back: false, left: false, right: false, boost: false, ascend: false, descend: false };
 addEventListener("keydown", event => {
   keys.add(event.key.toLowerCase());
   if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(event.key.toLowerCase())) event.preventDefault();
@@ -102,7 +105,53 @@ document.querySelectorAll("[data-control]").forEach(button => {
 const clock = new THREE.Clock();
 const velocity = new THREE.Vector3();
 const cameraOffset = new THREE.Vector3(0, 3.4, 10.5);
+const planetCenter = planet.position;
 let speed = 0;
+let surfaceVelocity = 0;
+let landed = false;
+let landingAssist = false;
+let landingTarget = null;
+
+function setStatus(message) {
+  statusLabel.textContent = message;
+}
+
+function updateRegion(distance) {
+  regionLabel.textContent = landed ? "PLANET SURFACE" : distance < atmosphereRadius ? "PLANETARY ATMOSPHERE" : "ORBITAL SPACE";
+}
+
+landingButton.addEventListener("click", () => {
+  if (landingAssist) {
+    landingAssist = false;
+    landingTarget = null;
+    landingButton.textContent = "LANDING ASSIST";
+    setStatus("MANUAL FLIGHT");
+    return;
+  }
+  const radial = ship.position.clone().sub(planetCenter);
+  if (radial.length() > 65) {
+    setStatus("APPROACH THE PLANET FIRST");
+    return;
+  }
+  radial.normalize();
+  landingTarget = planetCenter.clone().addScaledVector(radial, landingHeight);
+  landingAssist = true;
+  landed = false;
+  surfaceVelocity = 0;
+  landingButton.textContent = "CANCEL LANDING";
+  setStatus("LANDING ASSIST ACTIVE");
+});
+
+function finishLanding() {
+  landed = true;
+  landingAssist = false;
+  landingTarget = null;
+  surfaceVelocity = 0;
+  speed = 0;
+  velocity.set(0, 0, 0);
+  landingButton.textContent = "LANDED";
+  setStatus("TOUCHDOWN · USE ASCEND TO TAKE OFF");
+}
 
 function animate() {
   requestAnimationFrame(animate);
@@ -112,6 +161,15 @@ function animate() {
   const left = keys.has("a") || keys.has("arrowleft") || touch.left;
   const right = keys.has("d") || keys.has("arrowright") || touch.right;
   const boosting = keys.has("shift") || touch.boost;
+  const ascend = keys.has("e") || touch.ascend;
+  const descend = keys.has("q") || touch.descend;
+
+  if (landingAssist && (forward || backward || left || right || boosting || ascend || descend)) {
+    landingAssist = false;
+    landingTarget = null;
+    landingButton.textContent = "LANDING ASSIST";
+    setStatus("ASSIST CANCELLED · MANUAL FLIGHT");
+  }
 
   if (left) ship.rotation.y += 1.25 * dt;
   if (right) ship.rotation.y -= 1.25 * dt;
@@ -119,14 +177,64 @@ function animate() {
   else if (backward) speed = Math.max(speed - 12 * dt, -5);
   else speed = THREE.MathUtils.damp(speed, 0, 0.22, dt);
 
-  const direction = new THREE.Vector3(0, 0, -1).applyQuaternion(ship.quaternion);
-  velocity.copy(direction).multiplyScalar(speed);
-  ship.position.addScaledVector(velocity, dt);
-  ship.rotation.z = THREE.MathUtils.damp(ship.rotation.z, left ? 0.22 : right ? -0.22 : 0, 5, dt);
+  const radial = ship.position.clone().sub(planetCenter);
+  const distance = radial.length();
+  radial.normalize();
 
+  if (landingAssist && landingTarget) {
+    const toTarget = landingTarget.clone().sub(ship.position);
+    const remaining = toTarget.length();
+    if (remaining <= 0.3) {
+      ship.position.copy(landingTarget);
+      finishLanding();
+    } else {
+      ship.position.addScaledVector(toTarget.normalize(), Math.min(7 * dt, remaining));
+    }
+  } else {
+    if (landed && ascend) {
+      landed = false;
+      surfaceVelocity = 8;
+      landingButton.textContent = "LANDING ASSIST";
+      setStatus("TAKING OFF");
+    }
+
+    if (!landed) {
+      const direction = new THREE.Vector3(0, 0, -1).applyQuaternion(ship.quaternion);
+      velocity.copy(direction).multiplyScalar(speed);
+      ship.position.addScaledVector(velocity, dt);
+
+      const currentRadial = ship.position.clone().sub(planetCenter);
+      const currentDistance = currentRadial.length();
+      currentRadial.normalize();
+
+      if (currentDistance < atmosphereRadius) {
+        surfaceVelocity -= 2.6 * dt;
+        if (descend) surfaceVelocity -= 5.5 * dt;
+        if (ascend) surfaceVelocity += 10 * dt;
+        surfaceVelocity = THREE.MathUtils.clamp(surfaceVelocity, -9, 10);
+        ship.position.addScaledVector(currentRadial, surfaceVelocity * dt);
+
+        const afterMove = ship.position.clone().sub(planetCenter);
+        if (afterMove.length() <= landingHeight && surfaceVelocity < 0) {
+          afterMove.setLength(landingHeight);
+          ship.position.copy(planetCenter).add(afterMove);
+          finishLanding();
+        }
+      } else {
+        surfaceVelocity = THREE.MathUtils.damp(surfaceVelocity, 0, 1.5, dt);
+      }
+    }
+  }
+
+  if (!landed && !landingAssist) {
+    ship.rotation.z = THREE.MathUtils.damp(ship.rotation.z, left ? 0.22 : right ? -0.22 : 0, 5, dt);
+  }
+
+  const currentDistance = ship.position.distanceTo(planetCenter);
+  updateRegion(currentDistance);
   const desiredCamera = ship.position.clone().add(cameraOffset.clone().applyQuaternion(ship.quaternion));
   camera.position.lerp(desiredCamera, 1 - Math.exp(-4 * dt));
-  camera.lookAt(ship.position.clone().add(direction.clone().multiplyScalar(5)));
+  camera.lookAt(ship.position.clone().add(new THREE.Vector3(0, 0, -5).applyQuaternion(ship.quaternion)));
 
   planet.rotation.y += dt * 0.025;
   atmosphere.rotation.y = planet.rotation.y;
