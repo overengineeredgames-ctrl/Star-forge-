@@ -60,11 +60,11 @@ button:focus-visible,a:focus-visible{outline:2px solid #83d8ff;outline-offset:3p
   .dpad{display:none!important}
   .dpad-middle{display:none!important}
   .dpad button{display:none!important}
-  .thrust-control{position:absolute;left:145px;top:50%;transform:translateY(-50%);width:62px;height:160px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:13px;pointer-events:auto}
+  .thrust-control{position:absolute;left:145px;top:58%;transform:translateY(-50%);width:62px;height:205px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:13px;pointer-events:auto}
   .thrust-readout{display:flex;flex-direction:column;align-items:center;gap:5px;white-space:nowrap}
   .thrust-readout span{color:#83a0bd;font-size:7px;font-weight:800;letter-spacing:.1em;line-height:1}
   .thrust-readout strong{color:#86dcff;font-size:13px;line-height:1;font-variant-numeric:tabular-nums}
-  #vertical-thrust{appearance:none;-webkit-appearance:none;writing-mode:vertical-lr;direction:rtl;width:30px;height:105px;margin:0;background:transparent;touch-action:pan-x}
+  #vertical-thrust{appearance:none;-webkit-appearance:none;writing-mode:vertical-lr;direction:rtl;width:30px;height:155px;margin:0;background:transparent;touch-action:pan-x}
   #vertical-thrust::-webkit-slider-runnable-track{width:7px;border:1px solid #45627e;border-radius:99px;background:#10243a}
   #vertical-thrust::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-left:-8px;border:2px solid #a3e7ff;border-radius:50%;background:#1b6388;box-shadow:0 0 14px #4bbcff66}
   #vertical-thrust::-moz-range-track{width:7px;border:1px solid #45627e;border-radius:99px;background:#10243a}
@@ -80,8 +80,8 @@ button:focus-visible,a:focus-visible{outline:2px solid #83d8ff;outline-offset:3p
 @media(orientation:landscape) and (max-height:700px){
   .mobile-controls{display:none!important}
   .dpad button{display:none!important}
-  .thrust-control{left:135px;height:145px}
-  #vertical-thrust{height:95px}
+  .thrust-control{left:135px;top:60%;height:205px}
+  #vertical-thrust{height:155px}
   .right-flight-controls{right:14px;bottom:8px;gap:6px}
   .action-button{height:32px;min-width:104px}
   .aim-stick{width:96px;height:96px}
