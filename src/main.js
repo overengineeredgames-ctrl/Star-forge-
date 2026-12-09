@@ -277,11 +277,11 @@ function animate() {
     if (right) move.add(rightVector);
     if (left) move.sub(rightVector);
     if (move.lengthSq() > 0) {
-      move.normalize().multiplyScalar(3.2 * dt / (planetRadius + 1.7));
+      move.normalize().multiplyScalar(3.2 * dt / (planetRadius + playerHeight));
       footRadial.add(move).normalize();
     }
     footHeading.addScaledVector(footRadial, -footHeading.dot(footRadial)).normalize();
-    const footPosition = planetCenter.clone().addScaledVector(footRadial, planetRadius + 1.7);
+    const footPosition = planetCenter.clone().addScaledVector(footRadial, planetRadius + playerHeight);
     camera.position.copy(footPosition);
     camera.up.copy(footRadial);
     const viewDirection = footHeading.clone().applyAxisAngle(footRadial, footYaw);
