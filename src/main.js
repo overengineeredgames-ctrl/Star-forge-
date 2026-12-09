@@ -159,12 +159,13 @@ function updateRegion(distance) {
   regionLabel.textContent = landed ? "PLANET SURFACE" : distance < atmosphereRadius ? "PLANETARY ATMOSPHERE" : "ORBITAL SPACE";
 }
 
-function orientShip(forward, up) {
-  const shipForward = forward.clone().normalize();
-  const shipUp = up.clone().normalize();
-  const shipRight = new THREE.Vector3().crossVectors(shipForward, shipUp).normalize();
-  shipUp.crossVectors(shipRight, shipForward).normalize();
-  const basis = new THREE.Matrix4().makeBasis(shipRight, shipUp, shipForward.negate());
+function orientShip(forward) {
+  const worldUp = new THREE.Vector3(0, 1, 0);
+  const shipForward = forward.clone().addScaledVector(worldUp, -forward.dot(worldUp));
+  if (shipForward.lengthSq() < 0.0001) shipForward.set(0, 0, -1);
+  shipForward.normalize();
+  const shipRight = new THREE.Vector3().crossVectors(shipForward, worldUp).normalize();
+  const basis = new THREE.Matrix4().makeBasis(shipRight, worldUp, shipForward.clone().negate());
   ship.quaternion.setFromRotationMatrix(basis);
 }
 
@@ -212,7 +213,7 @@ function enterShip() {
   if (!onFoot) return;
   onFoot = false;
   ship.position.copy(planetCenter).addScaledVector(footRadial, landingHeight);
-  orientShip(footHeading, footRadial);
+  orientShip(footHeading);
   ship.rotation.z = 0;
   landed = true;
   enterButton.hidden = true;
@@ -311,7 +312,7 @@ function animate() {
     if (landed && ascend) {
       const takeoffForward = new THREE.Vector3(0, 0, -1).applyQuaternion(ship.quaternion);
       takeoffForward.addScaledVector(radial, -takeoffForward.dot(radial)).normalize();
-      orientShip(takeoffForward, radial);
+      orientShip(takeoffForward);
       ship.rotation.z = 0;
       landed = false;
       surfaceVelocity = 8;
