@@ -21,7 +21,7 @@ singlePlayerButton.addEventListener("click", () => {
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x050914);
-scene.fog = new THREE.FogExp2(0x050914, 0.0018);
+scene.fog = new THREE.FogExp2(0x050914, 0.00035);
 
 const camera = new THREE.PerspectiveCamera(innerHeight > innerWidth ? 72 : 65, innerWidth / innerHeight, 0.1, 5000);
 camera.position.set(0, 2.4, 82.2);
