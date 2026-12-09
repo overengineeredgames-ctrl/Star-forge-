@@ -98,6 +98,9 @@ ship.scale.setScalar(0.82);
 ship.position.set(0, 0, 7);
 scene.add(ship);
 
+// Canonical launch attitude captured once at game startup.
+const defaultOrientation = { ori: ship.quaternion.clone() };
+
 const keys = new Set();
 const touch = { forward: false, back: false, left: false, right: false, boost: false, ascend: false, descend: false };
 let onFoot = false;
@@ -159,13 +162,15 @@ function updateRegion(distance) {
   regionLabel.textContent = landed ? "PLANET SURFACE" : distance < atmosphereRadius ? "PLANETARY ATMOSPHERE" : "ORBITAL SPACE";
 }
 
-function orientShip(forward) {
-  const worldUp = new THREE.Vector3(0, 1, 0);
-  const shipForward = forward.clone().addScaledVector(worldUp, -forward.dot(worldUp));
-  if (shipForward.lengthSq() < 0.0001) shipForward.set(0, 0, -1);
+function orientShip(forward, surfaceUp = new THREE.Vector3(0, 1, 0)) {
+  const up = surfaceUp.clone().normalize();
+  const shipForward = forward.clone().addScaledVector(up, -forward.dot(up));
+  if (shipForward.lengthSq() < 0.0001) {
+    shipForward.set(0, 0, -1).addScaledVector(up, up.z);
+  }
   shipForward.normalize();
-  const shipRight = new THREE.Vector3().crossVectors(shipForward, worldUp).normalize();
-  const basis = new THREE.Matrix4().makeBasis(shipRight, worldUp, shipForward.clone().negate());
+  const shipRight = new THREE.Vector3().crossVectors(shipForward, up).normalize();
+  const basis = new THREE.Matrix4().makeBasis(shipRight, up, shipForward.clone().negate());
   ship.quaternion.setFromRotationMatrix(basis);
 }
 
@@ -213,7 +218,7 @@ function enterShip() {
   if (!onFoot) return;
   onFoot = false;
   ship.position.copy(planetCenter).addScaledVector(footRadial, landingHeight);
-  orientShip(footHeading);
+  orientShip(footHeading, footRadial);
   ship.rotation.z = 0;
   landed = true;
   enterButton.hidden = true;
@@ -227,6 +232,13 @@ exitButton.addEventListener("click", exitShip);
 enterButton.addEventListener("click", enterShip);
 
 function finishLanding() {
+  // Settle the ship onto the local tangent plane so its landing attitude is flat.
+  const surfaceUp = ship.position.clone().sub(planetCenter).normalize();
+  const currentForward = new THREE.Vector3(0, 0, -1).applyQuaternion(ship.quaternion);
+  orientShip(currentForward, surfaceUp);
+  ship.position.copy(planetCenter).addScaledVector(surfaceUp, landingHeight);
+  ship.rotation.z = 0;
+
   landed = true;
   landingAssist = false;
   landingTarget = null;
@@ -310,9 +322,8 @@ function animate() {
     }
   } else {
     if (landed && ascend) {
-      const takeoffForward = new THREE.Vector3(0, 0, -1).applyQuaternion(ship.quaternion);
-      takeoffForward.addScaledVector(radial, -takeoffForward.dot(radial)).normalize();
-      orientShip(takeoffForward);
+      // Every launch returns to the startup-defined default.ori attitude.
+      ship.quaternion.copy(defaultOrientation.ori);
       ship.rotation.z = 0;
       landed = false;
       surfaceVelocity = 8;
