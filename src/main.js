@@ -32,20 +32,49 @@ renderer.setSize(innerWidth, innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 mount.appendChild(renderer.domElement);
 
-const planetRadius = 30;
+const planetRadius = 42;
 const playerHeight = 1.15;
-const atmosphereRadius = planetRadius + 7.6;
+const atmosphereRadius = planetRadius + 8.5;
 const landingHeight = planetRadius + 0.8;
 const planet = new THREE.Mesh(
-  new THREE.SphereGeometry(planetRadius, 64, 48),
-  new THREE.MeshStandardMaterial({ color: 0x245c82, roughness: 0.92, metalness: 0.02 })
+  new THREE.SphereGeometry(planetRadius, 80, 64),
+  new THREE.MeshStandardMaterial({ color: 0x245c82, roughness: 0.96, metalness: 0.01 })
 );
 planet.position.set(-3, -2, -18);
 scene.add(planet);
 
+// Colored surface plots: broad curved patches laid just above the planet so
+// they read as distinct regions rather than flat stickers.
+const plotColors = [0x3d9b58, 0x287fc4, 0xb94b45, 0xc69a3c, 0x8060b8, 0x39a6a0, 0x8caa49];
+const plotSpecs = [
+  [0.55, 0.88, 0.42, 0.30, 0], [1.25, 1.42, 0.48, 0.34, 1],
+  [2.05, 0.98, 0.40, 0.28, 2], [2.55, 1.72, 0.50, 0.32, 3],
+  [0.35, 2.05, 0.38, 0.25, 4], [1.72, 2.22, 0.45, 0.27, 5],
+  [2.85, 0.72, 0.34, 0.24, 6], [1.00, 0.52, 0.30, 0.20, 2],
+  [2.25, 2.55, 0.30, 0.20, 0], [0.80, 1.75, 0.32, 0.22, 1]
+];
+for (const [phi, theta, phiSize, thetaSize, colorIndex] of plotSpecs) {
+  const patch = new THREE.Mesh(
+    new THREE.SphereGeometry(
+      planetRadius + 0.055, 28, 18,
+      phi - phiSize / 2, phiSize,
+      Math.max(0.12, theta - thetaSize / 2), thetaSize
+    ),
+    new THREE.MeshStandardMaterial({
+      color: plotColors[colorIndex],
+      roughness: 0.98,
+      metalness: 0,
+      side: THREE.DoubleSide
+    })
+  );
+  patch.position.copy(planet.position);
+  planet.add(patch);
+  patch.position.set(0, 0, 0);
+}
+
 const atmosphere = new THREE.Mesh(
-  new THREE.SphereGeometry(planetRadius + 0.35, 48, 32),
-  new THREE.MeshBasicMaterial({ color: 0x4caeff, transparent: true, opacity: 0.10, side: THREE.BackSide })
+  new THREE.SphereGeometry(planetRadius + 0.45, 56, 40),
+  new THREE.MeshBasicMaterial({ color: 0x4caeff, transparent: true, opacity: 0.11, side: THREE.BackSide })
 );
 atmosphere.position.copy(planet.position);
 scene.add(atmosphere);
@@ -95,9 +124,9 @@ for (const side of [-1, 1]) {
   engine.position.set(side * 0.55, -0.05, 1.15);
   ship.add(engine);
 }
-ship.scale.setScalar(0.52);
+ship.scale.setScalar(0.38);
 // Start outside the enlarged planet and keep the same general approach direction.
-ship.position.set(0, 0, 25);
+ship.position.set(0, 0, 38);
 scene.add(ship);
 
 // Canonical launch attitude captured once at game startup.
