@@ -201,6 +201,64 @@ const starSystems = [
 ];
 
 
+// Procedural surface landmarks: each world gets terrain that matches its identity.
+const terrainMaterials = {
+  ice: new THREE.MeshStandardMaterial({ color: 0xc9f1ff, roughness: 0.24, metalness: 0.12 }),
+  iceShade: new THREE.MeshStandardMaterial({ color: 0x75b9d7, roughness: 0.34, metalness: 0.08 }),
+  snow: new THREE.MeshStandardMaterial({ color: 0xeaf7ff, roughness: 0.92 }),
+  darkRock: new THREE.MeshStandardMaterial({ color: 0x343b43, roughness: 0.98 }),
+  lava: new THREE.MeshStandardMaterial({ color: 0xff5a20, emissive: 0x8b2108, emissiveIntensity: 0.8 }),
+  green: new THREE.MeshStandardMaterial({ color: 0x347c49, roughness: 0.95 }),
+  greenLight: new THREE.MeshStandardMaterial({ color: 0x75a94c, roughness: 0.95 }),
+  trunk: new THREE.MeshStandardMaterial({ color: 0x60432e, roughness: 1 }),
+  redRock: new THREE.MeshStandardMaterial({ color: 0x9c463c, roughness: 1 }),
+  crystal: new THREE.MeshStandardMaterial({ color: 0xa98bfa, roughness: 0.22, metalness: 0.18, emissive: 0x30205c, emissiveIntensity: 0.22 }),
+  gold: new THREE.MeshStandardMaterial({ color: 0xd5a84b, roughness: 0.52, metalness: 0.38 })
+};
+const terrainUp = new THREE.Vector3(0, 1, 0);
+function addTerrainPiece(parent, geometry, material, direction, radius, height, width, seed) {
+  const piece = new THREE.Mesh(geometry, material);
+  piece.position.copy(direction).multiplyScalar(radius + height * 0.12);
+  piece.quaternion.setFromUnitVectors(terrainUp, direction);
+  piece.rotateY(seed * 2.399);
+  piece.scale.set(width, height, width);
+  parent.add(piece);
+  return piece;
+}
+function generatePlanetTerrain(planetMesh, radius, planetName) {
+  const name = planetName.toUpperCase();
+  let seed = name.split("").reduce((sum, ch) => sum + ch.charCodeAt(0), 0);
+  const rand = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+  const count = radius > 40 ? 34 : 20;
+  for (let i = 0; i < count; i++) {
+    const y = 1 - (i / (count - 1)) * 2;
+    const angle = i * Math.PI * (3 - Math.sqrt(5)) + rand() * 0.24;
+    const ring = Math.sqrt(1 - y * y);
+    const direction = new THREE.Vector3(Math.cos(angle) * ring, y, Math.sin(angle) * ring).normalize();
+    const size = radius * (0.035 + rand() * 0.045);
+    if (name === "GLACIA") {
+      addTerrainPiece(planetMesh, new THREE.ConeGeometry(0.55, 1, 5), i % 3 ? terrainMaterials.ice : terrainMaterials.iceShade, direction, radius, size * (1.7 + rand() * 2.4), size * 0.48, i);
+      if (i % 3 === 0) addTerrainPiece(planetMesh, new THREE.ConeGeometry(0.7, 1, 5), terrainMaterials.snow, direction, radius, size * 0.65, size * 0.62, i+1);
+    } else if (name === "VERDANT" || name === "MOSS" || name === "AURELIA") {
+      const forest = name !== "AURELIA";
+      const trunkHeight = size * (forest ? 1.7 : 0.8);
+      addTerrainPiece(planetMesh, new THREE.CylinderGeometry(0.16, 0.24, 1, 5), terrainMaterials.trunk, direction, radius, trunkHeight, size * 0.18, i);
+      addTerrainPiece(planetMesh, new THREE.ConeGeometry(0.62, 1, 6), name === "MOSS" ? terrainMaterials.green : terrainMaterials.greenLight, direction, radius + trunkHeight * 0.55, size * (forest ? 1.7 : 0.9), size * 0.7, i+3);
+      if (name === "MOSS" && i % 2 === 0) addTerrainPiece(planetMesh, new THREE.IcosahedronGeometry(0.7,0), terrainMaterials.green, direction, radius, size*0.6, size*0.65, i+4);
+    } else if (name === "EMBER" || name === "CINDER") {
+      addTerrainPiece(planetMesh, new THREE.ConeGeometry(0.72, 1, 7), terrainMaterials.darkRock, direction, radius, size * (1.5 + rand()), size * 0.9, i);
+      if (name === "EMBER" && i % 3 === 0) addTerrainPiece(planetMesh, new THREE.ConeGeometry(0.28, 1, 6), terrainMaterials.lava, direction, radius + size * 1.15, size * 0.35, size * 0.18, i+2);
+    } else if (name === "RUBRA") {
+      addTerrainPiece(planetMesh, new THREE.BoxGeometry(1, 1, 1), terrainMaterials.redRock, direction, radius, size * (1.2 + rand()), size * (0.6 + rand()*0.5), i);
+      if (i % 2 === 0) addTerrainPiece(planetMesh, new THREE.ConeGeometry(0.7,1,5), terrainMaterials.darkRock, direction, radius, size*1.15, size*0.48, i+1);
+    } else if (name === "LUMA") {
+      addTerrainPiece(planetMesh, new THREE.OctahedronGeometry(0.72, 0), terrainMaterials.crystal, direction, radius, size * (1.8 + rand()*1.8), size * 0.52, i);
+      if (i % 2 === 0) addTerrainPiece(planetMesh, new THREE.OctahedronGeometry(0.5, 0), terrainMaterials.gold, direction, radius, size*0.8, size*0.34, i+2);
+    }
+  }
+}
+for (const system of starSystems) generatePlanetTerrain(system.planet, system.radius, system.planetName);
+
 // Winding meteor streams connect the known star systems.
 const meteorRoutes = [];
 const meteorMaterials = [
