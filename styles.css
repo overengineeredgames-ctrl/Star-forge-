@@ -181,3 +181,9 @@ button:focus-visible,a:focus-visible{outline:2px solid #83d8ff;outline-offset:3p
 .map-planet-home{left:24%;top:42%}
 .map-planet-blue{left:62%;top:31%;background:#8fd5a2}
 .map-planet-pink{right:10%;bottom:34%;background:#e3a27d}
+
+/* Mission selection and progress inside the star map. */
+.mission-progress{margin:0 0 8px;padding:8px 9px;border:1px solid #285574;border-radius:6px;background:#0a2134;color:#9fe2ff;font-size:8px;font-weight:900;letter-spacing:.1em}
+.mission-list{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px}
+.mission-choice{min-height:34px;padding:7px;border:1px solid #34516c;border-radius:6px;background:#101f32;color:#b9dff7;font-size:7px;font-weight:900;letter-spacing:.06em;text-align:left;touch-action:manipulation}
+.mission-choice:active{background:#17466a}
