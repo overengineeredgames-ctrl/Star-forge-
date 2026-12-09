@@ -201,6 +201,39 @@ const starSystems = [
 ];
 
 
+// Real procedural terrain: displace each planet's sphere vertices so hills and valleys
+// are part of the ground mesh, not just decorations sitting on top.
+function terrainOffsetAt(name, direction, radius) {
+  const phase = name.split("").reduce((sum, ch) => sum + ch.charCodeAt(0), 0) * 0.017;
+  const x = direction.x, y = direction.y, z = direction.z;
+  const broad = Math.sin(x * 7.1 + phase) * Math.cos(y * 6.3 - phase) * Math.sin(z * 6.8 + phase * 0.7);
+  const ridges = Math.sin((x + z) * 15.5 + phase) * Math.cos((y - z) * 12.8 - phase);
+  const detail = Math.sin(x * 29 + y * 23 + z * 27 + phase) * 0.18;
+  const scale = name === "GLACIA" ? 4.6 : name === "EMBER" || name === "CINDER" ? 4.0 : name === "RUBRA" ? 3.5 : name === "LUMA" ? 2.8 : 3.2;
+  return (broad * 0.62 + ridges * 0.25 + detail) * scale;
+}
+function deformPlanetSurface(planetMesh, radius, name) {
+  const geometry = planetMesh.geometry;
+  const position = geometry.attributes.position;
+  const direction = new THREE.Vector3();
+  for (let i = 0; i < position.count; i++) {
+    direction.fromBufferAttribute(position, i).normalize();
+    const height = terrainOffsetAt(name, direction, radius);
+    position.setXYZ(i, direction.x * (radius + height), direction.y * (radius + height), direction.z * (radius + height));
+  }
+  position.needsUpdate = true;
+  geometry.computeVertexNormals();
+  planetMesh.userData.terrainName = name;
+  planetMesh.userData.baseRadius = radius;
+}
+function activeSurfaceRadius(direction) {
+  const localDirection = direction.clone().normalize();
+  const worldQuaternion = activePlanet.getWorldQuaternion(new THREE.Quaternion());
+  localDirection.applyQuaternion(worldQuaternion.invert());
+  return activePlanetRadius + terrainOffsetAt(activePlanet.userData.terrainName || "AURELIA", localDirection, activePlanetRadius);
+}
+for (const system of starSystems) deformPlanetSurface(system.planet, system.radius, system.planetName);
+
 // Procedural surface landmarks: each world gets terrain that matches its identity.
 const terrainMaterials = {
   ice: new THREE.MeshStandardMaterial({ color: 0xc9f1ff, roughness: 0.24, metalness: 0.12 }),
@@ -768,7 +801,7 @@ landingButton.addEventListener("click", () => {
     return;
   }
   radial.normalize();
-  landingTarget = planetCenter.clone().addScaledVector(radial, activeLandingHeight);
+  landingTarget = planetCenter.clone().addScaledVector(radial, activeSurfaceRadius(radial) + 0.8);
   landingAssist = true;
   landed = false;
   surfaceVelocity = 0;
@@ -785,7 +818,7 @@ function exitShip() {
   footHeading.addScaledVector(footRadial, -footHeading.dot(footRadial)).normalize();
   footYaw = 0;
   footPitch = 0;
-  camera.position.copy(planetCenter).addScaledVector(footRadial, activePlanetRadius + playerHeight);
+  camera.position.copy(planetCenter).addScaledVector(footRadial, activeSurfaceRadius(footRadial) + playerHeight);
   camera.up.copy(footRadial);
   camera.lookAt(camera.position.clone().add(footHeading));
   exitButton.hidden = true;
@@ -803,7 +836,7 @@ function enterShip() {
   for (const direction of Object.keys(footInput)) footInput[direction] = false;
   // Restore the flight camera's world-up reference after first-person surface viewing.
   camera.up.set(0, 1, 0);
-  ship.position.copy(planetCenter).addScaledVector(footRadial, activeLandingHeight);
+  ship.position.copy(planetCenter).addScaledVector(footRadial, activeSurfaceRadius(footRadial) + 0.8);
   orientShip(footHeading, footRadial);
   landed = true;
   enterButton.hidden = true;
@@ -822,7 +855,7 @@ function finishLanding() {
   const surfaceUp = ship.position.clone().sub(planetCenter).normalize();
   const currentForward = new THREE.Vector3(0, 0, -1).applyQuaternion(ship.quaternion);
   orientShip(currentForward, surfaceUp);
-  ship.position.copy(planetCenter).addScaledVector(surfaceUp, activeLandingHeight);
+  ship.position.copy(planetCenter).addScaledVector(surfaceUp, activeSurfaceRadius(surfaceUp) + 0.8);
 
   landed = true;
   landingAssist = false;
@@ -918,7 +951,7 @@ function animate() {
       footRadial.add(move).normalize();
     }
     footHeading.addScaledVector(footRadial, -footHeading.dot(footRadial)).normalize();
-    const footPosition = planetCenter.clone().addScaledVector(footRadial, activePlanetRadius + playerHeight);
+    const footPosition = planetCenter.clone().addScaledVector(footRadial, activeSurfaceRadius(footRadial) + playerHeight);
     camera.position.copy(footPosition);
     camera.up.copy(footRadial);
     const viewDirection = footHeading.clone().applyAxisAngle(footRadial, footYaw);
@@ -1185,7 +1218,7 @@ function refreshSaveUI() {
     enterButton.style.display = "block";
     landingButton.hidden = true;
     hint.textContent = "WASD TO WALK · DRAG TO LOOK · ENTER SHIP TO FLY";
-    camera.position.copy(planetCenter).addScaledVector(footRadial, activePlanetRadius + playerHeight);
+    camera.position.copy(planetCenter).addScaledVector(footRadial, activeSurfaceRadius(footRadial) + playerHeight);
     camera.up.copy(footRadial);
     const viewDirection = footHeading.clone().applyAxisAngle(footRadial, footYaw);
     viewDirection.addScaledVector(footRadial, Math.sin(footPitch));
