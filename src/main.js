@@ -143,7 +143,7 @@ let aimPointer = null;
 let aimX = 0;
 let aimY = 0;
 // Pitch is tracked independently and hard-clamped so steering cannot overshoot.
-const MAX_PITCH_TILT = THREE.MathUtils.degToRad(32);
+const MAX_PITCH_TILT = THREE.MathUtils.degToRad(78);
 let pitchTilt = 0;
 
 thrustSlider.addEventListener("input", () => {
@@ -408,7 +408,7 @@ function animate() {
   // Rotate around the ship's local wing-to-wing axis, never its roll axis.
   if (Math.abs(aimY) > 0.025) {
     const nextPitch = THREE.MathUtils.clamp(
-      pitchTilt - aimY * 1.5 * dt,
+      pitchTilt - aimY * 4.5 * dt,
       -MAX_PITCH_TILT,
       MAX_PITCH_TILT
     );
