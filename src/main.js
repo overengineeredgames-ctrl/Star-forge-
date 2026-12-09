@@ -41,7 +41,7 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 mount.appendChild(renderer.domElement);
 
 const planetRadius = 62;
-const playerHeight = 0.16;
+const playerHeight = 1.25;
 let activePlanetRadius = planetRadius;
 let activeAtmosphereRadius = planetRadius + 8.5;
 let activeLandingHeight = planetRadius + 0.8;
@@ -921,8 +921,12 @@ function animate() {
     }
   } else {
     if (landed && ascend) {
-      // Preserve the local tangent attitude for a clean launch from any planet.
-      pitchTilt = 0;
+      // Level the ship against the local horizon before leaving the surface.
+      // Project its current nose direction onto the planet's tangent plane so
+      // any landing pitch/tilt is removed while its heading is preserved.
+      const launchUp = ship.position.clone().sub(planetCenter).normalize();
+      const launchForward = new THREE.Vector3(0, 0, -1).applyQuaternion(ship.quaternion);
+      orientShip(launchForward, launchUp);
       camera.up.set(0, 1, 0);
       landed = false;
       surfaceVelocity = 8;
