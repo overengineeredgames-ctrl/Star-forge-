@@ -547,7 +547,7 @@ function animate() {
   // Rotate around the ship's local wing-to-wing axis, never its roll axis.
   if (Math.abs(aimY) > 0.025) {
     const nextPitch = THREE.MathUtils.clamp(
-      pitchTilt - aimY * 4.5 * dt,
+      pitchTilt - aimY * 3.0 * dt,
       -MAX_PITCH_TILT,
       MAX_PITCH_TILT
     );
