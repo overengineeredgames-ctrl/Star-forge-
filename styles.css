@@ -143,3 +143,26 @@ body{background:#050914;touch-action:none}
   .right-flight-controls .boost{width:54px;height:34px}
   .landing-assist,.mode-button{right:12px!important;bottom:calc(8px + 198px)!important}
 }
+
+
+/* STARFORGE touch controls v3: fixed to the viewport, never to the canvas layout. */
+#touch-overlay{position:fixed!important;inset:0!important;z-index:30!important;pointer-events:none!important;overflow:visible!important}
+#touch-overlay .mobile-controls{position:absolute!important;left:16px!important;right:auto!important;bottom:max(12px,env(safe-area-inset-bottom))!important;top:auto!important;z-index:3!important;pointer-events:auto!important}
+#touch-overlay .thrust-control{position:absolute!important;left:18px!important;right:auto!important;top:50%!important;bottom:auto!important;transform:translateY(-50%)!important;width:52px!important;height:220px!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;gap:14px!important;z-index:2!important;pointer-events:auto!important}
+#touch-overlay .thrust-readout{position:static!important;display:flex!important;flex-direction:column!important;align-items:center!important;gap:5px!important;white-space:nowrap!important}
+#touch-overlay .thrust-readout span{writing-mode:horizontal-tb!important;transform:none!important;font-size:7px!important;line-height:1!important;letter-spacing:.1em!important}
+#touch-overlay .thrust-readout strong{font-size:13px!important;line-height:1!important}
+#touch-overlay #vertical-thrust{position:static!important;display:block!important;transform:none!important;writing-mode:vertical-lr!important;direction:rtl!important;width:28px!important;height:155px!important;margin:0!important;touch-action:pan-x!important}
+#touch-overlay .right-flight-controls{position:absolute!important;left:auto!important;right:20px!important;top:auto!important;bottom:max(14px,env(safe-area-inset-bottom))!important;display:flex!important;flex-direction:column!important;align-items:center!important;gap:10px!important;z-index:4!important;pointer-events:none!important}
+#touch-overlay .right-flight-controls .boost{position:static!important;display:block!important;width:66px!important;height:38px!important;pointer-events:auto!important}
+#touch-overlay .aim-stick{position:relative!important;display:block!important;width:112px!important;height:112px!important;pointer-events:auto!important;touch-action:none!important}
+#touch-overlay .landing-assist,#touch-overlay .mode-button{position:absolute!important;left:auto!important;right:20px!important;top:auto!important;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 174px)!important;z-index:5!important;pointer-events:auto!important}
+@media(orientation:landscape) and (max-height:700px){
+ #touch-overlay .mobile-controls{left:12px!important;bottom:8px!important}
+ #touch-overlay .thrust-control{left:14px!important;height:190px!important}
+ #touch-overlay #vertical-thrust{height:130px!important}
+ #touch-overlay .right-flight-controls{right:14px!important;bottom:8px!important}
+ #touch-overlay .aim-stick{width:96px!important;height:96px!important}
+ #touch-overlay .aim-thumb{width:32px!important;height:32px!important}
+ #touch-overlay .landing-assist,#touch-overlay .mode-button{right:14px!important;bottom:calc(8px + 150px)!important}
+}
