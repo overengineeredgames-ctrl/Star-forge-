@@ -307,8 +307,8 @@ function animate() {
   const left = keys.has("a") || keys.has("arrowleft") || touch.left;
   const right = keys.has("d") || keys.has("arrowright") || touch.right;
   const boosting = keys.has("shift") || touch.boost;
-  const ascend = keys.has("e") || touch.ascend;
-  const descend = keys.has("q") || touch.descend;
+  const ascend = keys.has("e");
+  const descend = keys.has("q");
 
   if (onFoot) {
     const yawAxis = footRadial.clone();
@@ -349,12 +349,21 @@ function animate() {
 
   if (left) ship.rotation.y += 1.25 * dt;
   if (right) ship.rotation.y -= 1.25 * dt;
-  // Right-hand virtual joystick steers the ship's nose in yaw and pitch.
-  if (Math.abs(aimX) > 0.025) ship.rotateY(-aimX * 1.8 * dt);
-  if (Math.abs(aimY) > 0.025) ship.rotateX(aimY * 1.5 * dt);
-  if (forward) speed = Math.min(speed + (boosting ? 15 : 7) * dt, boosting ? 32 : 18);
-  else if (backward) speed = Math.max(speed - 12 * dt, -5);
-  else speed = THREE.MathUtils.damp(speed, 0, 0.22, dt);
+  // Joystick left/right uses the same yaw axis and direction as keyboard/D-pad steering.
+  const joystickTurn = Math.abs(aimX) > 0.025 ? -aimX : 0;
+  const buttonTurn = (left ? 1 : 0) - (right ? 1 : 0);
+  ship.rotation.y += (buttonTurn + joystickTurn) * 1.25 * dt;
+  // Joystick up/down pitches the nose; it never applies roll.
+  // Slider is a conventional forward throttle: 0 = idle, 100 = full forward.
+  if (verticalThrust > 0) {
+    speed = THREE.MathUtils.damp(speed, verticalThrust * (boosting ? 32 : 18), 2.8, dt);
+  } else if (forward) {
+    speed = Math.min(speed + (boosting ? 15 : 7) * dt, boosting ? 32 : 18);
+  } else if (backward) {
+    speed = Math.max(speed - 12 * dt, -5);
+  } else {
+    speed = THREE.MathUtils.damp(speed, 0, 0.22, dt);
+  }
 
   const radial = ship.position.clone().sub(planetCenter);
   const distance = radial.length();
@@ -397,8 +406,7 @@ function animate() {
       }
       if (descend) surfaceVelocity -= 5.5 * dt;
       if (ascend) surfaceVelocity += 10 * dt;
-      surfaceVelocity += verticalThrust * 14 * dt;
-      surfaceVelocity = THREE.MathUtils.clamp(surfaceVelocity, -9, 14);
+      surfaceVelocity = THREE.MathUtils.clamp(surfaceVelocity, -9, 10);
       if (Math.abs(surfaceVelocity) > 0.001) {
         ship.position.addScaledVector(currentRadial, surfaceVelocity * dt);
       }
@@ -415,7 +423,7 @@ function animate() {
   }
 
   if (!landed && !landingAssist) {
-    ship.rotation.z = THREE.MathUtils.damp(ship.rotation.z, left ? 0.22 : right ? -0.22 : 0, 5, dt);
+    ship.rotation.z = THREE.MathUtils.damp(ship.rotation.z, 0, 5, dt);
   }
 
   const currentDistance = ship.position.distanceTo(planetCenter);
