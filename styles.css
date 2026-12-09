@@ -45,3 +45,22 @@ body { background: #050914; touch-action: none; }
   .hud { top: 76px; left: 14px; padding: 11px; width: 205px; }
   .topbar { left: 14px; right: 14px; }
 }
+/* Portrait-first phone layout. */
+@media (orientation: portrait) and (max-width: 700px) {
+  .topbar { top: max(12px, env(safe-area-inset-top)); }
+  .wordmark { font-size: 18px; letter-spacing: .13em; }
+  .build-tag { padding: 7px 8px; font-size: 8px; }
+  .hud { top: max(62px, calc(env(safe-area-inset-top) + 52px)); width: min(190px, calc(100vw - 28px)); }
+  .mobile-controls { left: 12px; right: 12px; bottom: max(14px, env(safe-area-inset-bottom)); }
+  .mobile-controls button { width: 52px; height: 52px; }
+  .mobile-controls .boost { width: 76px; height: 76px; }
+  .hint { bottom: max(155px, calc(env(safe-area-inset-bottom) + 135px)); font-size: 8px; }
+}
+@media (orientation: portrait) and (max-height: 650px) {
+  .hud { top: 58px; padding: 8px 10px; }
+  .hud-label { margin-bottom: 6px; }
+  .hud-row { margin-top: 5px; }
+  .mobile-controls button { width: 44px; height: 44px; }
+  .mobile-controls .boost { width: 64px; height: 64px; }
+  .hint { bottom: 125px; }
+}
