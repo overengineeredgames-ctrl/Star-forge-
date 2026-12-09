@@ -93,6 +93,8 @@ button:focus-visible,a:focus-visible{outline:2px solid #83d8ff;outline-offset:3p
 }
 
 
+.planet-dpad{display:none}
+
 /* Planet walking D-pad: only enabled while the player is outside the ship. */
 @media(pointer:coarse),(max-width:700px){
   #touch-overlay.on-foot .thrust-control{display:none}
