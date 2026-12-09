@@ -192,6 +192,70 @@ const starSystems = [
   }))
 ];
 
+
+// Winding meteor streams connect the known star systems.
+const meteorRoutes = [];
+const meteorMaterials = [
+  new THREE.MeshStandardMaterial({ color: 0x716b67, roughness: 1, metalness: 0.08 }),
+  new THREE.MeshStandardMaterial({ color: 0x9b8068, roughness: 1, metalness: 0.12 }),
+  new THREE.MeshStandardMaterial({ color: 0x4d5965, roughness: 1, metalness: 0.18 })
+];
+for (let routeIndex = 0; routeIndex < starSystems.length; routeIndex++) {
+  const from = starSystems[routeIndex].center.clone();
+  const to = starSystems[(routeIndex + 1) % starSystems.length].center.clone();
+  const direction = to.clone().sub(from).normalize();
+  const sideways = new THREE.Vector3().crossVectors(direction, new THREE.Vector3(0, 1, 0)).normalize();
+  if (sideways.lengthSq() < 0.01) sideways.set(1, 0, 0);
+  const bend = 95 + (routeIndex % 3) * 38;
+  const points = [
+    from,
+    from.clone().lerp(to, 0.25).addScaledVector(sideways, bend).add(new THREE.Vector3(0, 55, 0)),
+    from.clone().lerp(to, 0.5).addScaledVector(sideways, -bend * 0.8).add(new THREE.Vector3(0, -70, 0)),
+    from.clone().lerp(to, 0.75).addScaledVector(sideways, bend * 0.65).add(new THREE.Vector3(0, 45, 0)),
+    to
+  ];
+  const curve = new THREE.CatmullRomCurve3(points);
+  const routeGeometry = new THREE.BufferGeometry().setFromPoints(curve.getPoints(70));
+  const routeLine = new THREE.Line(routeGeometry, new THREE.LineDashedMaterial({
+    color: 0x6b9ec4, transparent: true, opacity: 0.16, dashSize: 18, gapSize: 22
+  }));
+  routeLine.computeLineDistances();
+  scene.add(routeLine);
+  meteorRoutes.push(curve);
+}
+const meteors = [];
+for (let routeIndex = 0; routeIndex < meteorRoutes.length; routeIndex++) {
+  for (let n = 0; n < 2; n++) {
+    const rock = new THREE.Group();
+    const core = new THREE.Mesh(
+      new THREE.IcosahedronGeometry(2.2 + n * 0.45, 1),
+      meteorMaterials[(routeIndex + n) % meteorMaterials.length]
+    );
+    core.rotation.set(n * 0.7, routeIndex * 0.4, n * 0.3);
+    rock.add(core);
+    for (let shard = 0; shard < 4; shard++) {
+      const chunk = new THREE.Mesh(
+        new THREE.IcosahedronGeometry(0.65 + (shard % 2) * 0.35, 0),
+        meteorMaterials[(routeIndex + shard + 1) % meteorMaterials.length]
+      );
+      const angle = shard * Math.PI / 2;
+      chunk.position.set(Math.cos(angle) * 1.55, Math.sin(angle * 1.3) * 0.8, Math.sin(angle) * 1.45);
+      chunk.scale.set(1, 0.8, 1.1);
+      rock.add(chunk);
+    }
+    scene.add(rock);
+    meteors.push({
+      mesh: rock,
+      route: meteorRoutes[routeIndex],
+      phase: (n * 0.48 + routeIndex * 0.117) % 1,
+      amount: 36 + n * 8,
+      maxAmount: 36 + n * 8,
+      respawn: 0,
+      spin: 0.15 + n * 0.08
+    });
+  }
+}
+
 const starMapButton = document.querySelector("#star-map-button");
 const inventoryButton = document.querySelector("#inventory-button");
 const inventoryPanel = document.querySelector("#inventory-panel");
