@@ -20,7 +20,7 @@ renderer.setSize(innerWidth, innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 mount.appendChild(renderer.domElement);
 
-const planetRadius = 9;
+const planetRadius = 15;
 const atmosphereRadius = planetRadius + 3.8;
 const landingHeight = planetRadius + 1.15;
 const planet = new THREE.Mesh(
@@ -82,6 +82,7 @@ for (const side of [-1, 1]) {
   engine.position.set(side * 0.55, -0.05, 1.15);
   ship.add(engine);
 }
+ship.scale.setScalar(0.82);
 ship.position.set(0, 0, 7);
 scene.add(ship);
 
