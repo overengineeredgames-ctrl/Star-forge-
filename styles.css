@@ -52,3 +52,8 @@ body{background:#050914;touch-action:none}
   .landing-assist{right:18px;bottom:75px;height:32px}
   .mobile-controls .vertical-controls button{width:34px;height:29px}
 }
+
+.mode-button{position:absolute;right:22px;bottom:25px;z-index:4;min-width:126px;height:40px;padding:0 14px;border:1px solid #4d83a8;border-radius:7px;background:#071a2de8;color:#8bdcff;font-size:10px;font-weight:850;letter-spacing:.1em;touch-action:manipulation}
+.mode-button[hidden]{display:none}
+@media(pointer:coarse),(max-width:700px){.mode-button{right:18px;bottom:105px;min-width:116px;height:36px;font-size:9px}}
+@media(orientation:landscape) and (max-height:700px){.mode-button{right:18px;bottom:75px;height:32px}}
