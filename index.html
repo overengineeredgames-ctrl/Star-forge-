@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#050914" />
   <meta name="description" content="STARFORGE — your universe, your civilization." />
   <title>STARFORGE — Prototype</title>
-  <link rel="stylesheet" href="./styles.css?v=thrust-bottom-left-hide-hud-1" />
+  <link rel="stylesheet" href="./styles.css?v=thrust-bottom-left-hide-hud-2" />
   <script type="importmap">
     {
       "imports": {
@@ -35,13 +35,6 @@
       <a class="wordmark" href="./" aria-label="STARFORGE home">STAR<span>FORGE</span></a>
       <div class="build-tag">EARLY PROTOTYPE <span>0.2</span></div>
     </header>
-    <section class="hud" aria-live="polite">
-      <div class="hud-label">FLIGHT SYSTEMS</div>
-      <div class="hud-row"><span>VELOCITY</span><strong id="speed">0</strong><small>m/s</small></div>
-      <div class="hud-row"><span>REGION</span><strong id="region">ORBITAL SPACE</strong></div>
-      <div class="hud-row"><span>FLIGHT STATUS</span><strong id="flight-status">MANUAL FLIGHT</strong></div>
-      <div class="hud-row"><span>VESSEL</span><strong>SCOUT-01</strong></div>
-    </section>
     <div class="reticle" aria-hidden="true"></div>
     <div class="hint" id="hint">WASD / ARROWS TO FLY · Q DESCEND · E ASCEND · SHIFT BOOST</div>
     <div id="touch-overlay" aria-label="Mobile flight controls">
@@ -52,7 +45,7 @@
         <button type="button" data-walk="right" aria-label="Walk right">▶</button>
       </div>
 
-      <div class="thrust-control">
+      <div class="thrust-control" style="position:fixed;left:16px;right:auto;top:auto;bottom:14px;transform:none;">
         <div class="thrust-readout"><span>THROTTLE</span><strong id="thrust-value">0%</strong></div>
         <input id="vertical-thrust" type="range" min="0" max="100" value="0" step="1" aria-label="Vertical thrust percentage" />
       </div>
