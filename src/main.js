@@ -262,9 +262,21 @@ const inventoryPanel = document.querySelector("#inventory-panel");
 const closeInventory = document.querySelector("#close-inventory");
 const inventoryOreLabel = document.querySelector("#inventory-ore");
 const inventoryCapacityLabel = document.querySelector("#inventory-capacity");
+const creditValueLabel = document.querySelector("#credit-value");
+const sellAmountInput = document.querySelector("#sell-amount");
+const sellButton = document.querySelector("#sell-button");
+const sellPreview = document.querySelector("#sell-preview");
+const sellTab = document.querySelector("#sell-tab");
+const buyTab = document.querySelector("#buy-tab");
+const sellView = document.querySelector("#sell-view");
+const buyView = document.querySelector("#buy-view");
+const buyFuelButton = document.querySelector("#buy-fuel-button");
+const buyStatus = document.querySelector("#buy-status");
+const shopFuelValue = document.querySelector("#shop-fuel-value");
 const mineButton = document.querySelector("#mine-button");
 const miningStatusLabel = document.querySelector("#mining-status");
 let collectedOre = 0;
+let credits = 100;
 let miningActive = false;
 let miningTarget = null;
 let previousMiningStatus = "";
@@ -339,6 +351,7 @@ function renderStarMap() {
       fuel -= 30;
       fuelValue.textContent = Math.ceil(fuel) + "%";
       fuelFill.style.width = fuel + "%";
+      shopFuelValue.textContent = Math.ceil(fuel) + "%";
       visitedSystems.add(system.name);
       updateMissionProgress();
       activePlanet = system.planet;
@@ -373,9 +386,66 @@ starMapButton.addEventListener("click", () => {
 closeStarMap.addEventListener("click", () => { starMapPanel.hidden = true; });
 inventoryButton.addEventListener("click", () => {
   inventoryPanel.hidden = !inventoryPanel.hidden;
-  if (!inventoryPanel.hidden) starMapPanel.hidden = true;
+  if (!inventoryPanel.hidden) {
+    starMapPanel.hidden = true;
+    showShopTab("sell");
+    updateSellUI();
+    shopFuelValue.textContent = Math.ceil(fuel) + "%";
+  }
 });
 closeInventory.addEventListener("click", () => { inventoryPanel.hidden = true; });
+function updateSellUI() {
+  const available = Math.floor(collectedOre);
+  inventoryOreLabel.textContent = collectedOre.toFixed(1);
+  inventoryCapacityLabel.textContent = collectedOre.toFixed(1) + " / 250";
+  creditValueLabel.textContent = credits.toString();
+  sellAmountInput.max = String(available);
+  if (Number(sellAmountInput.value) > available) sellAmountInput.value = String(Math.max(1, available));
+  const amount = Math.max(0, Math.floor(Number(sellAmountInput.value) || 0));
+  sellButton.disabled = available < 1 || amount < 1 || amount > available;
+  sellPreview.textContent = available > 0
+    ? "You will receive " + (amount * 2) + " CR · " + available + " stone available."
+    : "You have no stone to sell yet.";
+}
+function showShopTab(tab) {
+  const selling = tab === "sell";
+  sellView.hidden = !selling;
+  buyView.hidden = selling;
+  sellTab.classList.toggle("active", selling);
+  buyTab.classList.toggle("active", !selling);
+  shopFuelValue.textContent = Math.ceil(fuel) + "%";
+}
+sellTab.addEventListener("click", () => showShopTab("sell"));
+buyTab.addEventListener("click", () => showShopTab("buy"));
+sellAmountInput.addEventListener("input", updateSellUI);
+sellButton.addEventListener("click", () => {
+  const amount = Math.floor(Number(sellAmountInput.value) || 0);
+  const available = Math.floor(collectedOre);
+  if (amount < 1 || amount > available) return;
+  collectedOre = Math.max(0, collectedOre - amount);
+  credits += amount * 2;
+  sellAmountInput.value = String(Math.max(1, Math.min(available - amount, 1)));
+  updateSellUI();
+  sellPreview.textContent = "Sold " + amount + " stone for " + (amount * 2) + " CR.";
+});
+buyFuelButton.addEventListener("click", () => {
+  if (fuel >= 100) {
+    buyStatus.textContent = "Your fuel tank is already full.";
+    return;
+  }
+  if (credits < 50) {
+    buyStatus.textContent = "Not enough credits · you need 50 CR.";
+    return;
+  }
+  credits -= 50;
+  fuel = 100;
+  fuelValue.textContent = "100%";
+  fuelFill.style.width = "100%";
+  shopFuelValue.textContent = "100%";
+  creditValueLabel.textContent = credits.toString();
+  buyStatus.textContent = "Fuel tank refilled · 50 CR spent.";
+});
+
 
 const ship = new THREE.Group();
 const hull = new THREE.Mesh(
@@ -809,6 +879,7 @@ function animate() {
     fuel = Math.max(0, fuel - burnRate * dt);
     fuelValue.textContent = Math.ceil(fuel) + "%";
     fuelFill.style.width = fuel + "%";
+    shopFuelValue.textContent = Math.ceil(fuel) + "%";
   }
   if (fuel <= 0) {
     verticalThrust = 0;
@@ -907,8 +978,7 @@ function animate() {
       const extracted = Math.min(miningTarget.amount, dt * 0.72);
       miningTarget.amount -= extracted;
       collectedOre = Math.min(250, collectedOre + extracted);
-      inventoryOreLabel.textContent = collectedOre.toFixed(1);
-      inventoryCapacityLabel.textContent = collectedOre.toFixed(1) + " / 250";
+      updateSellUI();
       miningStatusLabel.textContent = "MINING · " + Math.ceil(miningTarget.amount) + " ORE LEFT";
       if (miningTarget.amount <= 0.01) {
         miningTarget.amount = 0;
