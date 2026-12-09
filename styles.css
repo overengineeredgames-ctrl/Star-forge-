@@ -176,3 +176,8 @@ button:focus-visible,a:focus-visible{outline:2px solid #83d8ff;outline-offset:3p
   .star-map-canvas{height:82px;margin:8px 0}
   .fuel-panel{top:50px}
 }
+
+.map-planet{position:absolute;z-index:2;width:6px;height:6px;border-radius:50%;background:#78b6d9;box-shadow:0 0 8px #75d7ff}
+.map-planet-home{left:24%;top:42%}
+.map-planet-blue{left:62%;top:31%;background:#8fd5a2}
+.map-planet-pink{right:10%;bottom:34%;background:#e3a27d}
