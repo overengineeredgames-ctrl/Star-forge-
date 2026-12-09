@@ -128,3 +128,51 @@ button:focus-visible,a:focus-visible{outline:2px solid #83d8ff;outline-offset:3p
   #touch-overlay.on-foot .planet-dpad{width:120px;height:120px;left:14px;bottom:14px}
   #touch-overlay.on-foot .right-flight-controls{right:14px;bottom:14px}
 }
+
+
+/* Galaxy navigation and ship fuel HUD */
+.topbar-left{display:flex;align-items:center;gap:14px;pointer-events:auto}
+.star-map-button{display:flex;align-items:center;gap:7px;padding:8px 11px;border:1px solid #385b7b;border-radius:7px;background:#08182bdc;color:#c4eaff;font-size:9px;font-weight:900;letter-spacing:.14em;box-shadow:0 4px 18px #0005;touch-action:manipulation}
+.star-map-button span{color:#ffd77b;font-size:17px;line-height:10px;text-shadow:0 0 12px #ffbf55}
+.star-map-button:active{background:#163c5b}
+.fuel-panel{position:absolute;top:66px;right:22px;width:150px;padding:9px 11px;border:1px solid #29435e;border-radius:7px;background:#07101ddd;backdrop-filter:blur(10px);pointer-events:none}
+.fuel-heading{display:flex;justify-content:space-between;align-items:center;color:#819bb7;font-size:8px;font-weight:900;letter-spacing:.16em}
+.fuel-heading strong{color:#a9e7ff;font-size:11px;font-variant-numeric:tabular-nums}
+.fuel-track{height:6px;margin-top:7px;border:1px solid #38516b;border-radius:99px;background:#101f30;overflow:hidden}
+.fuel-fill{height:100%;width:100%;border-radius:99px;background:linear-gradient(90deg,#36a6d8,#a2e8ff);box-shadow:0 0 10px #4fcaff66;transition:width .15s}
+.star-map-panel{position:absolute;z-index:18;top:66px;left:18px;width:min(370px,calc(100vw - 36px));max-height:calc(100vh - 100px);overflow:auto;padding:15px;border:1px solid #35516d;border-radius:12px;background:linear-gradient(155deg,#0b1c30f5,#050c18f7);box-shadow:0 18px 60px #000b;backdrop-filter:blur(18px)}
+.star-map-panel[hidden]{display:none}
+.star-map-header{display:flex;align-items:center;justify-content:space-between}
+.map-kicker{color:#7bbfe9;font-size:8px;font-weight:800;letter-spacing:.2em}
+.star-map-header h2{margin:4px 0 0;color:#eff8ff;font-size:18px;letter-spacing:.16em}
+.map-close{width:32px;height:32px;border:1px solid #3a5672;border-radius:7px;background:#10243a;color:#bfeaff;font-size:22px;line-height:1;touch-action:manipulation}
+.star-map-canvas{position:relative;height:124px;margin:12px 0 10px;border:1px solid #203a54;border-radius:8px;overflow:hidden;background:radial-gradient(ellipse at 50% 50%,#10233a 0%,#07111f 70%)}
+.star-map-canvas:before{content:"";position:absolute;inset:0;background-image:radial-gradient(#b6d9ff 1px,transparent 1px);background-size:23px 19px;opacity:.24}
+.map-orbit{position:absolute;left:50%;top:50%;border:1px solid #52718b55;border-radius:50%;transform:translate(-50%,-50%) rotate(-18deg)}
+.map-orbit-one{width:190px;height:70px}.map-orbit-two{width:300px;height:104px}
+.map-star{position:absolute;z-index:1;font-size:20px;text-shadow:0 0 14px currentColor}
+.map-star-home{left:20%;top:49%;color:#ffd77b}
+.map-star-blue{left:57%;top:22%;color:#83dfff}
+.map-star-pink{right:14%;bottom:19%;color:#ffb4df}
+.map-route{position:absolute;left:24%;top:48%;width:56%;border-top:1px dashed #80bde877;transform:rotate(9deg)}
+.star-map-subtitle{margin:10px 0;color:#7f9ab6;font-size:8px;font-weight:800;letter-spacing:.13em}
+.star-map-list{display:grid;gap:7px}
+.star-map-entry{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px;border:1px solid #233c55;border-radius:8px;background:#0a1727}
+.star-map-details{display:grid;gap:4px;min-width:0}
+.star-map-details strong{color:#e5f4ff;font-size:10px;letter-spacing:.12em}
+.star-map-details span{color:#819ab4;font-size:8px;letter-spacing:.08em}
+.star-map-warp{min-width:62px;padding:8px 9px;border:1px solid #397da3;border-radius:6px;background:#0d3551;color:#aee7ff;font-size:8px;font-weight:900;letter-spacing:.1em;touch-action:manipulation}
+.star-map-warp:disabled{border-color:#34465a;background:#111d2b;color:#718197}
+.star-map-footer{margin-top:10px;color:#6f89a5;font-size:8px;letter-spacing:.12em;text-align:center}
+@media(pointer:coarse),(max-width:700px){
+  .topbar{left:12px;right:12px}
+  .topbar-left{gap:8px}
+  .star-map-button{padding:7px 8px;font-size:8px}
+  .fuel-panel{top:55px;right:12px;width:122px;padding:7px 9px}
+  .star-map-panel{top:54px;left:10px;width:min(350px,calc(100vw - 20px));max-height:calc(100vh - 68px);padding:12px}
+}
+@media(orientation:landscape) and (max-height:500px){
+  .star-map-panel{max-height:calc(100vh - 58px);top:48px}
+  .star-map-canvas{height:82px;margin:8px 0}
+  .fuel-panel{top:50px}
+}
