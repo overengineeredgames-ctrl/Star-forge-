@@ -491,6 +491,8 @@ scene.add(ship);
 
 // Canonical launch attitude captured once at game startup.
 const defaultOrientation = { ori: ship.quaternion.clone() };
+// Canonical zero-tilt attitude used whenever the ship lifts off a planet.
+const defaultLiftoffTilt = defaultOrientation.ori.clone();
 
 const laserGeometry = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
 const miningLaser = new THREE.Line(laserGeometry, new THREE.LineBasicMaterial({
@@ -654,7 +656,8 @@ function orientShip(forward, surfaceUp = new THREE.Vector3(0, 1, 0)) {
 landingButton.addEventListener("click", () => {
   // The same button becomes the takeoff control after a successful landing.
   if (landed && !onFoot) {
-    // Keep the tangent landing attitude so liftoff points away from this planet.
+    // Restore the configured default ship tilt for every liftoff.
+    ship.quaternion.copy(defaultLiftoffTilt);
     pitchTilt = 0;
     camera.up.set(0, 1, 0);
     landed = false;
@@ -921,12 +924,9 @@ function animate() {
     }
   } else {
     if (landed && ascend) {
-      // Level the ship against the local horizon before leaving the surface.
-      // Project its current nose direction onto the planet's tangent plane so
-      // any landing pitch/tilt is removed while its heading is preserved.
-      const launchUp = ship.position.clone().sub(planetCenter).normalize();
-      const launchForward = new THREE.Vector3(0, 0, -1).applyQuaternion(ship.quaternion);
-      orientShip(launchForward, launchUp);
+      // Restore the configured default ship tilt when keyboard takeoff is used too.
+      ship.quaternion.copy(defaultLiftoffTilt);
+      pitchTilt = 0;
       camera.up.set(0, 1, 0);
       landed = false;
       surfaceVelocity = 8;
