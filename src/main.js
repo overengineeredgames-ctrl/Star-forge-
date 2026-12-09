@@ -370,7 +370,7 @@ function animate() {
   // due to Euler rotation order or the ship model's current attitude.
   if (Math.abs(aimY) > 0.025) {
     const shipRightAxis = new THREE.Vector3(1, 0, 0).applyQuaternion(ship.quaternion).normalize();
-    const pitchDelta = new THREE.Quaternion().setFromAxisAngle(shipRightAxis, -aimY * 1.5 * dt);
+    const pitchDelta = new THREE.Quaternion().setFromAxisAngle(shipRightAxis, aimY * 1.5 * dt);
     ship.quaternion.premultiply(pitchDelta).normalize();
   }
   // Slider is a conventional forward throttle: 0 = idle, 100 = full forward.
