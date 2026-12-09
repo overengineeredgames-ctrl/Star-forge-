@@ -454,7 +454,7 @@ function orientShip(forward, surfaceUp = new THREE.Vector3(0, 1, 0)) {
 landingButton.addEventListener("click", () => {
   // The same button becomes the takeoff control after a successful landing.
   if (landed && !onFoot) {
-    ship.quaternion.copy(defaultOrientation.ori);
+    // Keep the tangent landing attitude so liftoff points away from this planet.
     pitchTilt = 0;
     camera.up.set(0, 1, 0);
     landed = false;
@@ -689,8 +689,7 @@ function animate() {
     }
   } else {
     if (landed && ascend) {
-      // Every launch returns to the startup-defined default.ori attitude.
-      ship.quaternion.copy(defaultOrientation.ori);
+      // Preserve the local tangent attitude for a clean launch from any planet.
       pitchTilt = 0;
       camera.up.set(0, 1, 0);
       landed = false;
