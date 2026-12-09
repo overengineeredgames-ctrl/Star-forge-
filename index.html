@@ -53,12 +53,16 @@
           <button data-control="right" aria-label="Turn right">▶</button>
         </div>
       </div>
-      <div class="flight-actions">
-        <div class="vertical-controls">
-          <button data-control="ascend" aria-label="Ascend">▲</button>
-          <button data-control="descend" aria-label="Descend">▼</button>
-        </div>
+      <div class="thrust-control">
+        <div class="thrust-readout"><span>VERTICAL THRUST</span><strong id="thrust-value">0%</strong></div>
+        <input id="vertical-thrust" type="range" min="0" max="100" value="0" step="1" aria-label="Vertical thrust percentage" />
+      </div>
+      <div class="right-flight-controls">
         <button class="boost" data-control="boost">BOOST</button>
+        <div class="aim-stick" id="aim-stick" aria-label="Aim joystick">
+          <div class="aim-crosshair"></div>
+          <div class="aim-thumb" id="aim-thumb"></div>
+        </div>
       </div>
     </div>
     <button id="landing-assist" class="landing-assist">LANDING ASSIST</button>
