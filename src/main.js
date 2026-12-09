@@ -105,6 +105,50 @@ const defaultOrientation = { ori: ship.quaternion.clone() };
 
 const keys = new Set();
 const touch = { forward: false, back: false, left: false, right: false, boost: false, ascend: false, descend: false };
+const thrustSlider = document.querySelector("#vertical-thrust");
+const thrustValue = document.querySelector("#thrust-value");
+const aimStick = document.querySelector("#aim-stick");
+const aimThumb = document.querySelector("#aim-thumb");
+let verticalThrust = 0;
+let aimPointer = null;
+let aimX = 0;
+let aimY = 0;
+
+thrustSlider.addEventListener("input", () => {
+  verticalThrust = Number(thrustSlider.value) / 100;
+  thrustValue.textContent = `${thrustSlider.value}%`;
+});
+
+function updateAimStick(event) {
+  const rect = aimStick.getBoundingClientRect();
+  const radius = rect.width * 0.34;
+  const dx = event.clientX - (rect.left + rect.width / 2);
+  const dy = event.clientY - (rect.top + rect.height / 2);
+  const length = Math.hypot(dx, dy) || 1;
+  const scale = Math.min(1, radius / length);
+  aimX = dx / radius * scale;
+  aimY = dy / radius * scale;
+  aimThumb.style.transform = `translate(calc(-50% + ${aimX * radius}px), calc(-50% + ${aimY * radius}px))`;
+}
+aimStick.addEventListener("pointerdown", event => {
+  event.preventDefault();
+  aimPointer = event.pointerId;
+  aimStick.setPointerCapture(event.pointerId);
+  updateAimStick(event);
+});
+aimStick.addEventListener("pointermove", event => {
+  if (aimPointer === event.pointerId) updateAimStick(event);
+});
+function releaseAim(event) {
+  if (aimPointer !== event.pointerId) return;
+  aimPointer = null;
+  aimX = 0;
+  aimY = 0;
+  aimThumb.style.transform = "translate(-50%, -50%)";
+}
+aimStick.addEventListener("pointerup", releaseAim);
+aimStick.addEventListener("pointercancel", releaseAim);
+
 let onFoot = false;
 let footRadial = new THREE.Vector3(0, 1, 0);
 let footHeading = new THREE.Vector3(0, 0, -1);
@@ -305,6 +349,9 @@ function animate() {
 
   if (left) ship.rotation.y += 1.25 * dt;
   if (right) ship.rotation.y -= 1.25 * dt;
+  // Right-hand virtual joystick steers the ship's nose in yaw and pitch.
+  if (Math.abs(aimX) > 0.025) ship.rotateY(-aimX * 1.8 * dt);
+  if (Math.abs(aimY) > 0.025) ship.rotateX(aimY * 1.5 * dt);
   if (forward) speed = Math.min(speed + (boosting ? 15 : 7) * dt, boosting ? 32 : 18);
   else if (backward) speed = Math.max(speed - 12 * dt, -5);
   else speed = THREE.MathUtils.damp(speed, 0, 0.22, dt);
@@ -345,10 +392,18 @@ function animate() {
 
       if (currentDistance < atmosphereRadius) {
         surfaceVelocity -= 2.6 * dt;
-        if (descend) surfaceVelocity -= 5.5 * dt;
-        if (ascend) surfaceVelocity += 10 * dt;
-        surfaceVelocity = THREE.MathUtils.clamp(surfaceVelocity, -9, 10);
+      } else {
+        surfaceVelocity = THREE.MathUtils.damp(surfaceVelocity, 0, 1.5, dt);
+      }
+      if (descend) surfaceVelocity -= 5.5 * dt;
+      if (ascend) surfaceVelocity += 10 * dt;
+      surfaceVelocity += verticalThrust * 14 * dt;
+      surfaceVelocity = THREE.MathUtils.clamp(surfaceVelocity, -9, 14);
+      if (Math.abs(surfaceVelocity) > 0.001) {
         ship.position.addScaledVector(currentRadial, surfaceVelocity * dt);
+      }
+
+      if (currentDistance < atmosphereRadius) {
 
         const afterMove = ship.position.clone().sub(planetCenter);
         if (afterMove.length() <= landingHeight && surfaceVelocity < 0) {
