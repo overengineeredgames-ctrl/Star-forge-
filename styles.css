@@ -80,7 +80,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #83d8ff;outline-offset:3p
 @media(orientation:landscape) and (max-height:700px){
   .mobile-controls{display:none!important}
   .dpad button{display:none!important}
-  .thrust-control{left:135px;top:60%;height:205px}
+  .thrust-control{left:135px;top:68%;height:205px}
   #vertical-thrust{height:155px}
   .right-flight-controls{right:14px;bottom:8px;gap:6px}
   .action-button{height:32px;min-width:104px}
