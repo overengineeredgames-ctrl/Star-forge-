@@ -315,6 +315,7 @@ function exitShip() {
   camera.lookAt(camera.position.clone().add(footHeading));
   exitButton.hidden = true;
   enterButton.hidden = false;
+  enterButton.style.display = "block";
   landingButton.hidden = true;
   hint.textContent = "WASD TO WALK · DRAG TO LOOK · ENTER SHIP TO FLY";
   setStatus("ON FOOT · PLANET EXPLORATION");
@@ -331,6 +332,7 @@ function enterShip() {
   orientShip(footHeading, footRadial);
   landed = true;
   enterButton.hidden = true;
+  enterButton.style.display = "";
   exitButton.hidden = false;
   landingButton.hidden = false;
   hint.textContent = "WASD / ARROWS TO FLY · Q DESCEND · E ASCEND · SHIFT BOOST";
