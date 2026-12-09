@@ -365,8 +365,14 @@ function animate() {
   const joystickTurn = Math.abs(aimX) > 0.025 ? -aimX : 0;
   const buttonTurn = (left ? 1 : 0) - (right ? 1 : 0);
   ship.rotation.y += (buttonTurn + joystickTurn) * 1.25 * dt;
-  // Vertical joystick input pitches the nose without banking/rolling the vessel.
-  if (Math.abs(aimY) > 0.025) ship.rotateX(aimY * 1.5 * dt);
+  // Vertical stick input pitches around the ship's actual wing-to-wing axis.
+  // Use an explicit world-space quaternion axis so this cannot become a roll
+  // due to Euler rotation order or the ship model's current attitude.
+  if (Math.abs(aimY) > 0.025) {
+    const shipRightAxis = new THREE.Vector3(1, 0, 0).applyQuaternion(ship.quaternion).normalize();
+    const pitchDelta = new THREE.Quaternion().setFromAxisAngle(shipRightAxis, -aimY * 1.5 * dt);
+    ship.quaternion.premultiply(pitchDelta).normalize();
+  }
   // Slider is a conventional forward throttle: 0 = idle, 100 = full forward.
   if (verticalThrust > 0) {
     speed = THREE.MathUtils.damp(speed, verticalThrust * (boosting ? 32 : 18), 2.8, dt);
