@@ -187,3 +187,31 @@ button:focus-visible,a:focus-visible{outline:2px solid #83d8ff;outline-offset:3p
 .mission-list{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px}
 .mission-choice{min-height:34px;padding:7px;border:1px solid #34516c;border-radius:6px;background:#101f32;color:#b9dff7;font-size:7px;font-weight:900;letter-spacing:.06em;text-align:left;touch-action:manipulation}
 .mission-choice:active{background:#17466a}
+
+
+/* Meteor mining and backpack inventory */
+.inventory-button{display:flex;align-items:center;gap:6px;padding:8px 11px;border:1px solid #45634f;border-radius:7px;background:#0b1d1bdc;color:#c9f5d8;font-size:9px;font-weight:900;letter-spacing:.14em;box-shadow:0 4px 18px #0005;touch-action:manipulation}
+.inventory-button span{font-size:15px;line-height:10px}
+.inventory-button:active{background:#174632}
+.inventory-panel{position:absolute;z-index:19;top:66px;left:18px;width:min(330px,calc(100vw - 36px));padding:15px;border:1px solid #42644f;border-radius:12px;background:linear-gradient(155deg,#10271ff5,#07130ff7);box-shadow:0 18px 60px #000b;backdrop-filter:blur(18px)}
+.inventory-panel[hidden]{display:none}
+.inventory-item{display:flex;align-items:center;gap:11px;margin-top:16px;padding:13px;border:1px solid #34513e;border-radius:8px;background:#0a1b14}
+.inventory-ore-icon{color:#d5b18b;font-size:24px;text-shadow:0 0 12px #c58c55}
+.inventory-item div{display:grid;gap:4px;min-width:0}
+.inventory-item strong{color:#e3f4e8;font-size:9px;letter-spacing:.1em}
+.inventory-item small{color:#8aa694;font-size:8px}
+.inventory-item b{margin-left:auto;color:#b8f2cb;font-size:15px;font-variant-numeric:tabular-nums}
+.inventory-capacity{margin-top:10px;color:#789784;font-size:8px;letter-spacing:.12em;text-align:right}
+.inventory-capacity span{color:#b6eac6}
+.mine-button{border-color:#4c9dbe;background:linear-gradient(135deg,#12445a,#0b2639);color:#a8eaff}
+.mine-button.active{border-color:#8ae7ff;background:linear-gradient(135deg,#176b85,#103b55);color:#fff;box-shadow:0 0 16px #39caff55}
+.mining-status{max-width:118px;color:#8ab4c8;font-size:7px;font-weight:800;letter-spacing:.08em;text-align:center;line-height:1.35;pointer-events:none}
+@media(pointer:coarse),(max-width:700px){
+  .topbar-left{gap:6px}
+  .inventory-button{padding:7px 8px;font-size:8px}
+  .inventory-panel{top:54px;left:10px;width:min(330px,calc(100vw - 20px));padding:12px}
+  .mining-status{max-width:104px;font-size:6px}
+}
+@media(orientation:landscape) and (max-height:500px){
+  .inventory-panel{top:48px}
+}
