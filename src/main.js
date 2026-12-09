@@ -24,7 +24,7 @@ scene.background = new THREE.Color(0x050914);
 scene.fog = new THREE.FogExp2(0x050914, 0.0018);
 
 const camera = new THREE.PerspectiveCamera(innerHeight > innerWidth ? 72 : 65, innerWidth / innerHeight, 0.1, 1800);
-camera.position.set(0, 5, 24);
+camera.position.set(0, 2.4, 82.2);
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.7));
@@ -126,7 +126,7 @@ for (const side of [-1, 1]) {
 }
 ship.scale.setScalar(0.38);
 // Start outside the enlarged planet and keep the same general approach direction.
-ship.position.set(0, 0, 38);
+ship.position.set(0, 0, 75);
 scene.add(ship);
 
 // Canonical launch attitude captured once at game startup.
