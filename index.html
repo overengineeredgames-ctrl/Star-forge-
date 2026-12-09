@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#050914" />
   <meta name="description" content="STARFORGE — your universe, your civilization." />
   <title>STARFORGE — Prototype</title>
-  <link rel="stylesheet" href="./styles.css?v=flight-controls-3" />
+  <link rel="stylesheet" href="./styles.css?v=controls-rebuild-1" />
   <script type="importmap">
     {
       "imports": {
@@ -44,31 +44,33 @@
     </section>
     <div class="reticle" aria-hidden="true"></div>
     <div class="hint" id="hint">WASD / ARROWS TO FLY · Q DESCEND · E ASCEND · SHIFT BOOST</div>
-    <div id="touch-overlay">
-    <div class="mobile-controls" aria-label="Touch flight controls">
-      <div class="dpad">
-        <button data-control="forward" aria-label="Forward">▲</button>
-        <div class="dpad-middle">
-          <button data-control="left" aria-label="Turn left">◀</button>
-          <button data-control="back" aria-label="Backward">▼</button>
-          <button data-control="right" aria-label="Turn right">▶</button>
+    <div id="touch-overlay" aria-label="Mobile flight controls">
+      <div class="thrust-control">
+        <div class="thrust-readout"><span>VERTICAL THRUST</span><strong id="thrust-value">0%</strong></div>
+        <input id="vertical-thrust" type="range" min="0" max="100" value="0" step="1" aria-label="Vertical thrust percentage" />
+      </div>
+
+      <div class="mobile-controls" aria-label="Movement controls">
+        <div class="dpad">
+          <button data-control="forward" aria-label="Forward">▲</button>
+          <div class="dpad-middle">
+            <button data-control="left" aria-label="Turn left">◀</button>
+            <button data-control="back" aria-label="Backward">▼</button>
+            <button data-control="right" aria-label="Turn right">▶</button>
+          </div>
         </div>
       </div>
-    </div>
-    <div class="thrust-control">
-      <div class="thrust-readout"><span>VERTICAL THRUST</span><strong id="thrust-value">0%</strong></div>
-      <input id="vertical-thrust" type="range" min="0" max="100" value="0" step="1" aria-label="Vertical thrust percentage" />
-    </div>
-    <div class="right-flight-controls">
-      <button class="boost" data-control="boost">BOOST</button>
-      <div class="aim-stick" id="aim-stick" aria-label="Aim joystick">
-        <div class="aim-crosshair"></div>
-        <div class="aim-thumb" id="aim-thumb"></div>
+
+      <div class="right-flight-controls" aria-label="Flight actions and aiming">
+        <button class="action-button" data-control="boost">BOOST</button>
+        <button id="landing-assist" class="action-button">LANDING ASSIST</button>
+        <button id="exit-ship" class="action-button mode-button" hidden>EXIT SHIP</button>
+        <button id="enter-ship" class="action-button mode-button" hidden>ENTER SHIP</button>
+        <div class="aim-stick" id="aim-stick" aria-label="Aim joystick">
+          <div class="aim-crosshair"></div>
+          <div class="aim-thumb" id="aim-thumb"></div>
+        </div>
       </div>
-    </div>
-    <button id="landing-assist" class="landing-assist">LANDING ASSIST</button>
-    <button id="exit-ship" class="mode-button" hidden>EXIT SHIP</button>
-    <button id="enter-ship" class="mode-button" hidden>ENTER SHIP</button>
     </div>
     <div class="rotate-prompt">ROTATE YOUR DEVICE<span>STARFORGE IS DESIGNED TO BE PLAYED IN LANDSCAPE</span></div>
     <div class="loading" id="loading">INITIALIZING STARFORGE…</div>
