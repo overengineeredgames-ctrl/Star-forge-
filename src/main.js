@@ -40,8 +40,8 @@ renderer.setSize(innerWidth, innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 mount.appendChild(renderer.domElement);
 
-const planetRadius = 42;
-const playerHeight = 1.15;
+const planetRadius = 62;
+const playerHeight = 0.16;
 let activePlanetRadius = planetRadius;
 let activeAtmosphereRadius = planetRadius + 8.5;
 let activeLandingHeight = planetRadius + 0.8;
@@ -93,7 +93,7 @@ for (const [phi, theta, phiSize, thetaSize, colorIndex] of plotSpecs) {
 }
 
 const atmosphere = new THREE.Mesh(
-  new THREE.SphereGeometry(planetRadius + 0.45, 56, 40),
+  new THREE.SphereGeometry(planetRadius + 1.2, 56, 40),
   new THREE.MeshBasicMaterial({ color: 0x4caeff, transparent: true, opacity: 0.11, side: THREE.BackSide })
 );
 atmosphere.position.copy(planet.position);
@@ -136,13 +136,13 @@ scene.add(sunlight);
 // Two distant star systems make the nearby system feel like part of a much
 // larger galaxy. Each has its own glowing star and a planet on a slow orbit.
 const distantSystems = [
-  { center: new THREE.Vector3(-470, 95, -1120), starColor: 0x8bdcff, coronaColor: 0x398cff, planetColor: 0x4d8b68, starRadius: 32, planetRadius: 12, orbitRadius: 88, orbitSpeed: 0.0018, angle: 0.8, name: "CYGNUS REACH", planetName: "VERDANT" },
-  { center: new THREE.Vector3(570, -115, -1660), starColor: 0xffb4df, coronaColor: 0xb45bdb, planetColor: 0xb8794f, starRadius: 40, planetRadius: 15, orbitRadius: 118, orbitSpeed: 0.0012, angle: 2.1, name: "ROSE NEBULA", planetName: "EMBER" },
-  { center: new THREE.Vector3(1050, 260, -760), starColor: 0xffe28a, coronaColor: 0xff9c38, planetColor: 0x8c9eaf, starRadius: 35, planetRadius: 14, orbitRadius: 96, orbitSpeed: 0.0015, angle: 1.2, name: "GOLDEN VEIL", planetName: "CINDER" },
-  { center: new THREE.Vector3(-1180, -260, -1450), starColor: 0xa8ffcf, coronaColor: 0x36b98a, planetColor: 0x4e9c91, starRadius: 30, planetRadius: 13, orbitRadius: 82, orbitSpeed: 0.0017, angle: 2.6, name: "VERDANTIS", planetName: "MOSS" },
-  { center: new THREE.Vector3(1450, 140, -2050), starColor: 0xff9d8e, coronaColor: 0xff594d, planetColor: 0xb87966, starRadius: 38, planetRadius: 16, orbitRadius: 112, orbitSpeed: 0.0011, angle: 0.4, name: "SCARLET EXPANSE", planetName: "RUBRA" },
-  { center: new THREE.Vector3(-1580, 350, -2350), starColor: 0xc8a8ff, coronaColor: 0x8056d8, planetColor: 0x7774b8, starRadius: 34, planetRadius: 15, orbitRadius: 104, orbitSpeed: 0.0013, angle: 1.8, name: "VIOLET CROWN", planetName: "LUMA" },
-  { center: new THREE.Vector3(300, -430, -2750), starColor: 0x8edfff, coronaColor: 0x397cdb, planetColor: 0x6c9cbd, starRadius: 36, planetRadius: 17, orbitRadius: 126, orbitSpeed: 0.001, angle: 2.9, name: "FROSTLINE", planetName: "GLACIA" }
+  { center: new THREE.Vector3(-470, 95, -1120), starColor: 0x8bdcff, coronaColor: 0x398cff, planetColor: 0x4d8b68, starRadius: 32, planetRadius: 19, orbitRadius: 88, orbitSpeed: 0.0018, angle: 0.8, name: "CYGNUS REACH", planetName: "VERDANT" },
+  { center: new THREE.Vector3(570, -115, -1660), starColor: 0xffb4df, coronaColor: 0xb45bdb, planetColor: 0xb8794f, starRadius: 40, planetRadius: 24, orbitRadius: 118, orbitSpeed: 0.0012, angle: 2.1, name: "ROSE NEBULA", planetName: "EMBER" },
+  { center: new THREE.Vector3(1050, 260, -760), starColor: 0xffe28a, coronaColor: 0xff9c38, planetColor: 0x8c9eaf, starRadius: 35, planetRadius: 22, orbitRadius: 96, orbitSpeed: 0.0015, angle: 1.2, name: "GOLDEN VEIL", planetName: "CINDER" },
+  { center: new THREE.Vector3(-1180, -260, -1450), starColor: 0xa8ffcf, coronaColor: 0x36b98a, planetColor: 0x4e9c91, starRadius: 30, planetRadius: 21, orbitRadius: 82, orbitSpeed: 0.0017, angle: 2.6, name: "VERDANTIS", planetName: "MOSS" },
+  { center: new THREE.Vector3(1450, 140, -2050), starColor: 0xff9d8e, coronaColor: 0xff594d, planetColor: 0xb87966, starRadius: 38, planetRadius: 26, orbitRadius: 112, orbitSpeed: 0.0011, angle: 0.4, name: "SCARLET EXPANSE", planetName: "RUBRA" },
+  { center: new THREE.Vector3(-1580, 350, -2350), starColor: 0xc8a8ff, coronaColor: 0x8056d8, planetColor: 0x7774b8, starRadius: 34, planetRadius: 24, orbitRadius: 104, orbitSpeed: 0.0013, angle: 1.8, name: "VIOLET CROWN", planetName: "LUMA" },
+  { center: new THREE.Vector3(300, -430, -2750), starColor: 0x8edfff, coronaColor: 0x397cdb, planetColor: 0x6c9cbd, starRadius: 36, planetRadius: 27, orbitRadius: 126, orbitSpeed: 0.001, angle: 2.9, name: "FROSTLINE", planetName: "GLACIA" }
 ];
 
 for (const system of distantSystems) {
@@ -179,7 +179,7 @@ for (const system of distantSystems) {
   );
   starGroup.add(planetMesh);
   const planetAtmosphere = new THREE.Mesh(
-    new THREE.SphereGeometry(system.planetRadius + 0.8, 28, 20),
+    new THREE.SphereGeometry(system.planetRadius + 1.2, 28, 20),
     new THREE.MeshBasicMaterial({ color: system.starColor, transparent: true, opacity: 0.10, side: THREE.BackSide })
   );
   planetMesh.add(planetAtmosphere);
@@ -484,7 +484,7 @@ for (const side of [-1, 1]) {
   engine.position.set(side * 0.55, -0.05, 1.15);
   ship.add(engine);
 }
-ship.scale.setScalar(0.38);
+ship.scale.setScalar(0.24);
 // Start outside the enlarged planet and keep the same general approach direction.
 ship.position.set(0, 0, 75);
 scene.add(ship);
@@ -621,7 +621,7 @@ mount.addEventListener("pointercancel", stopLook);
 
 const clock = new THREE.Clock();
 const velocity = new THREE.Vector3();
-const cameraOffset = new THREE.Vector3(0, 2.4, 7.2);
+const cameraOffset = new THREE.Vector3(0, 0.9, 2.8);
 const planetCenter = new THREE.Vector3();
 activePlanet.getWorldPosition(planetCenter);
 let speed = 0;
@@ -1010,7 +1010,7 @@ function animate() {
   exitButton.hidden = !landed || onFoot;
   const desiredCamera = ship.position.clone().add(cameraOffset.clone().applyQuaternion(ship.quaternion));
   camera.position.lerp(desiredCamera, 1 - Math.exp(-4 * dt));
-  camera.lookAt(ship.position.clone().add(new THREE.Vector3(0, 0, -5).applyQuaternion(ship.quaternion)));
+  camera.lookAt(ship.position.clone().add(new THREE.Vector3(0, 0, -1.8).applyQuaternion(ship.quaternion)));
 
   activePlanet.rotation.y += dt * 0.025;
   if (activePlanet === planet) atmosphere.rotation.y = planet.rotation.y;
@@ -1171,6 +1171,13 @@ function loadSave(slotNumber) {
   activePlanet.getWorldPosition(planetCenter);
   if (Array.isArray(snapshot.shipPosition) && snapshot.shipPosition.length === 3) ship.position.fromArray(snapshot.shipPosition);
   if (Array.isArray(snapshot.shipQuaternion) && snapshot.shipQuaternion.length === 4) ship.quaternion.fromArray(snapshot.shipQuaternion).normalize();
+  // Older saves placed landed ships on the former, smaller planet surface.
+  // Lift only landed/on-foot saves onto the new surface radius; flying coordinates stay exact.
+  if (snapshot.landed || snapshot.onFoot) {
+    const surfaceDirection = ship.position.clone().sub(planetCenter);
+    if (surfaceDirection.lengthSq() < 0.001) surfaceDirection.set(0, 0, 1);
+    ship.position.copy(planetCenter).addScaledVector(surfaceDirection.normalize(), activeLandingHeight);
+  }
   fuel = THREE.MathUtils.clamp(Number(snapshot.fuel)||0,0,100);
   credits = Math.max(0,Number(snapshot.credits)||0);
   collectedOre = THREE.MathUtils.clamp(Number(snapshot.collectedOre)||0,0,250);
@@ -1188,8 +1195,10 @@ function loadSave(slotNumber) {
   verticalThrust = THREE.MathUtils.clamp(Number(snapshot.verticalThrust)||0,0,1);
   if (Array.isArray(snapshot.footRadial) && snapshot.footRadial.length===3) footRadial.fromArray(snapshot.footRadial).normalize();
   if (Array.isArray(snapshot.footHeading) && snapshot.footHeading.length===3) footHeading.fromArray(snapshot.footHeading).normalize();
-  footPitch = Number(snapshot.footPitch)||0;
-  footYaw = Number(snapshot.footYaw)||0;
+  // Camera look is intentionally reset to its neutral view on every load.
+  footPitch = 0;
+  footYaw = 0;
+  camera.up.set(0, 1, 0);
   miningActive = Boolean(snapshot.miningActive);
   if (Array.isArray(snapshot.meteors)) snapshot.meteors.forEach((saved,index) => {
     if (!meteors[index] || !saved) return;
@@ -1206,6 +1215,13 @@ function loadSave(slotNumber) {
   aimX = 0; aimY = 0;
   renderStarMap();
   refreshSaveUI();
+  // Snap the chase camera to its normal behind-the-ship position instead of
+  // easing in from the menu or restoring an old first-person look angle.
+  if (!onFoot) {
+    camera.position.copy(ship.position).add(cameraOffset.clone().applyQuaternion(ship.quaternion));
+    camera.up.set(0, 1, 0);
+    camera.lookAt(ship.position.clone().add(new THREE.Vector3(0, 0, -1.8).applyQuaternion(ship.quaternion)));
+  }
   setStatus("SAVE " + slotNumber + " LOADED");
   gameStarted = true;
   mainMenu.hidden = true;
