@@ -182,6 +182,20 @@ aimStick.addEventListener("pointerup", releaseAim);
 aimStick.addEventListener("pointercancel", releaseAim);
 
 let onFoot = false;
+const footInput = { forward: false, backward: false, left: false, right: false };
+const touchOverlay = document.querySelector("#touch-overlay");
+document.querySelectorAll("[data-walk]").forEach(button => {
+  const direction = button.dataset.walk;
+  const release = () => { footInput[direction] = false; };
+  button.addEventListener("pointerdown", event => {
+    event.preventDefault();
+    button.setPointerCapture(event.pointerId);
+    footInput[direction] = true;
+  });
+  button.addEventListener("pointerup", release);
+  button.addEventListener("pointercancel", release);
+  button.addEventListener("lostpointercapture", release);
+});
 let footRadial = new THREE.Vector3(0, 1, 0);
 let footHeading = new THREE.Vector3(0, 0, -1);
 let footYaw = 0;
@@ -290,6 +304,7 @@ landingButton.addEventListener("click", () => {
 function exitShip() {
   if (!landed || onFoot) return;
   onFoot = true;
+  touchOverlay.classList.add("on-foot");
   footRadial.copy(ship.position).sub(planetCenter).normalize();
   footHeading.set(0, 0, -1).applyQuaternion(ship.quaternion);
   footHeading.addScaledVector(footRadial, -footHeading.dot(footRadial)).normalize();
@@ -308,6 +323,8 @@ function exitShip() {
 function enterShip() {
   if (!onFoot) return;
   onFoot = false;
+  touchOverlay.classList.remove("on-foot");
+  for (const direction of Object.keys(footInput)) footInput[direction] = false;
   // Restore the flight camera's world-up reference after first-person surface viewing.
   camera.up.set(0, 1, 0);
   ship.position.copy(planetCenter).addScaledVector(footRadial, landingHeight);
@@ -361,10 +378,10 @@ function animate() {
     footYaw = 0;
     const rightVector = new THREE.Vector3().crossVectors(footHeading, footRadial).normalize();
     const move = new THREE.Vector3();
-    if (forward) move.add(footHeading);
-    if (backward) move.sub(footHeading);
-    if (right) move.add(rightVector);
-    if (left) move.sub(rightVector);
+    if (forward || footInput.forward) move.add(footHeading);
+    if (backward || footInput.backward) move.sub(footHeading);
+    if (right || footInput.right) move.add(rightVector);
+    if (left || footInput.left) move.sub(rightVector);
     if (move.lengthSq() > 0) {
       move.normalize().multiplyScalar(3.2 * dt / (planetRadius + playerHeight));
       footRadial.add(move).normalize();
