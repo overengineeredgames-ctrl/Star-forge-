@@ -25,11 +25,12 @@
     <section class="hud" aria-live="polite">
       <div class="hud-label">FLIGHT SYSTEMS</div>
       <div class="hud-row"><span>VELOCITY</span><strong id="speed">0</strong><small>m/s</small></div>
-      <div class="hud-row"><span>REGION</span><strong>ORBITAL SPACE</strong></div>
+      <div class="hud-row"><span>REGION</span><strong id="region">ORBITAL SPACE</strong></div>
+      <div class="hud-row"><span>FLIGHT STATUS</span><strong id="flight-status">MANUAL FLIGHT</strong></div>
       <div class="hud-row"><span>VESSEL</span><strong>SCOUT-01</strong></div>
     </section>
     <div class="reticle" aria-hidden="true"></div>
-    <div class="hint" id="hint">WASD / ARROWS TO FLY · SHIFT TO BOOST</div>
+    <div class="hint" id="hint">WASD / ARROWS TO FLY · Q DESCEND · E ASCEND · SHIFT BOOST</div>
     <div class="mobile-controls" aria-label="Touch flight controls">
       <div class="dpad">
         <button data-control="forward" aria-label="Forward">▲</button>
@@ -39,7 +40,14 @@
           <button data-control="right" aria-label="Turn right">▶</button>
         </div>
       </div>
-      <button class="boost" data-control="boost">BOOST</button>
+      <div class="flight-actions">
+        <div class="vertical-controls">
+          <button data-control="ascend" aria-label="Ascend">▲</button>
+          <button data-control="descend" aria-label="Descend">▼</button>
+        </div>
+        <button class="boost" data-control="boost">BOOST</button>
+        <button id="landing-assist" class="landing-assist">LANDING ASSIST</button>
+      </div>
     </div>
     <div class="rotate-prompt">ROTATE YOUR DEVICE<span>STARFORGE IS DESIGNED TO BE PLAYED IN LANDSCAPE</span></div>
     <div class="loading" id="loading">INITIALIZING STARFORGE…</div>
