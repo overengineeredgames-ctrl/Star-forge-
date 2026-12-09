@@ -404,15 +404,12 @@ function animate() {
       }
 
       if (currentDistance < atmosphereRadius) {
-
         const afterMove = ship.position.clone().sub(planetCenter);
         if (afterMove.length() <= landingHeight && surfaceVelocity < 0) {
           afterMove.setLength(landingHeight);
           ship.position.copy(planetCenter).add(afterMove);
           finishLanding();
         }
-      } else {
-        surfaceVelocity = THREE.MathUtils.damp(surfaceVelocity, 0, 1.5, dt);
       }
     }
   }
