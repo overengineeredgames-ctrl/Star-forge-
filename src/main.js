@@ -36,7 +36,7 @@ const planetRadius = 42;
 const playerHeight = 1.15;
 let activePlanetRadius = planetRadius;
 let activeAtmosphereRadius = planetRadius + 8.5;
-let activeLandingHeight = activeLandingHeight;
+let activeLandingHeight = planetRadius + 0.8;
 let activePlanet = planet;
 const planet = new THREE.Mesh(
   new THREE.SphereGeometry(planetRadius, 80, 64),
@@ -185,7 +185,7 @@ for (const system of distantSystems) {
   );
   starGroup.add(planetMesh);
   const planetAtmosphere = new THREE.Mesh(
-    new THREE.SphereGeometry(system.activeLandingHeight, 28, 20),
+    new THREE.SphereGeometry(system.planetRadius + 0.8, 28, 20),
     new THREE.MeshBasicMaterial({ color: system.starColor, transparent: true, opacity: 0.10, side: THREE.BackSide })
   );
   planetMesh.add(planetAtmosphere);
@@ -511,7 +511,7 @@ function enterShip() {
   for (const direction of Object.keys(footInput)) footInput[direction] = false;
   // Restore the flight camera's world-up reference after first-person surface viewing.
   camera.up.set(0, 1, 0);
-  ship.position.copy(planetCenter).addScaledVector(footRadial, landingHeight);
+  ship.position.copy(planetCenter).addScaledVector(footRadial, activeLandingHeight);
   orientShip(footHeading, footRadial);
   landed = true;
   enterButton.hidden = true;
@@ -530,7 +530,7 @@ function finishLanding() {
   const surfaceUp = ship.position.clone().sub(planetCenter).normalize();
   const currentForward = new THREE.Vector3(0, 0, -1).applyQuaternion(ship.quaternion);
   orientShip(currentForward, surfaceUp);
-  ship.position.copy(planetCenter).addScaledVector(surfaceUp, landingHeight);
+  ship.position.copy(planetCenter).addScaledVector(surfaceUp, activeLandingHeight);
 
   landed = true;
   landingAssist = false;
