@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#050914" />
   <meta name="description" content="STARFORGE — your universe, your civilization." />
   <title>STARFORGE — Prototype</title>
-  <link rel="stylesheet" href="./styles.css?v=galactic-shop-1" />
+  <link rel="stylesheet" href="./styles.css?v=three-save-slots-1" />
   <script type="importmap">
     {
       "imports": {
@@ -29,6 +29,15 @@
         <div class="menu-footer">EARLY PROTOTYPE <span>0.2</span></div>
       </div>
     </section>
+    <section id="save-selector" class="save-selector" hidden aria-label="Saved games">
+      <div class="save-selector-card">
+        <div class="menu-eyebrow">COMMAND ARCHIVE</div>
+        <h2>SELECT SAVE</h2>
+        <p>Choose a universe to continue, or start a new one.</p>
+        <div id="save-slot-list" class="save-slot-list"></div>
+        <button id="save-selector-back" class="menu-button save-back" type="button">BACK</button>
+      </div>
+    </section>
 
     <div id="scene" aria-label="STARFORGE 3D space flight prototype"></div>
     <header class="topbar">
@@ -36,6 +45,7 @@
         <a class="wordmark" href="./" aria-label="STARFORGE home">STAR<span>FORGE</span></a>
         <button id="star-map-button" class="star-map-button" type="button" aria-label="Open star map"><span>✦</span> MAP</button>
         <button id="inventory-button" class="inventory-button" type="button" aria-label="Open galactic shop"><span>🏪</span> SHOP</button>
+        <button id="save-game-button" class="inventory-button save-game-button" type="button">SAVE</button>
       </div>
       <div class="build-tag">EARLY PROTOTYPE <span>0.2</span></div>
       <div class="fuel-panel" aria-label="Ship fuel">
@@ -114,7 +124,7 @@
     <div class="rotate-prompt">ROTATE YOUR DEVICE<span>STARFORGE IS DESIGNED TO BE PLAYED IN LANDSCAPE</span></div>
     <div class="loading" id="loading">INITIALIZING STARFORGE…</div>
   </main>
-  <script type="module" src="./src/main.js?v=galactic-shop-1"></script>
+  <script type="module" src="./src/main.js?v=three-save-slots-1"></script>
 </body>
 </html>
 <!-- STARFORGE-DEPLOY-RETRY-20261209-2 -->
