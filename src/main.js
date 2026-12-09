@@ -166,7 +166,7 @@ function orientShip(forward, surfaceUp = new THREE.Vector3(0, 1, 0)) {
   const up = surfaceUp.clone().normalize();
   const shipForward = forward.clone().addScaledVector(up, -forward.dot(up));
   if (shipForward.lengthSq() < 0.0001) {
-    shipForward.set(0, 0, -1).addScaledVector(up, up.z);
+    shipForward.set(1, 0, 0).addScaledVector(up, -up.x);
   }
   shipForward.normalize();
   const shipRight = new THREE.Vector3().crossVectors(shipForward, up).normalize();
@@ -219,7 +219,6 @@ function enterShip() {
   onFoot = false;
   ship.position.copy(planetCenter).addScaledVector(footRadial, landingHeight);
   orientShip(footHeading, footRadial);
-  ship.rotation.z = 0;
   landed = true;
   enterButton.hidden = true;
   exitButton.hidden = false;
@@ -237,7 +236,6 @@ function finishLanding() {
   const currentForward = new THREE.Vector3(0, 0, -1).applyQuaternion(ship.quaternion);
   orientShip(currentForward, surfaceUp);
   ship.position.copy(planetCenter).addScaledVector(surfaceUp, landingHeight);
-  ship.rotation.z = 0;
 
   landed = true;
   landingAssist = false;
