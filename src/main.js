@@ -1078,8 +1078,9 @@ function animate() {
 
       if (currentDistance < activeAtmosphereRadius) {
         const afterMove = ship.position.clone().sub(planetCenter);
-        if (afterMove.length() <= activeLandingHeight && surfaceVelocity < 0) {
-          afterMove.setLength(activeLandingHeight);
+        const groundRadius = activeSurfaceRadius(currentRadial) + 0.8;
+        if (afterMove.length() <= groundRadius && surfaceVelocity < 0) {
+          afterMove.setLength(groundRadius);
           ship.position.copy(planetCenter).add(afterMove);
           finishLanding();
         }
@@ -1302,7 +1303,8 @@ function loadSave(slotNumber) {
   if (snapshot.landed || snapshot.onFoot) {
     const surfaceDirection = ship.position.clone().sub(planetCenter);
     if (surfaceDirection.lengthSq() < 0.001) surfaceDirection.set(0, 0, 1);
-    ship.position.copy(planetCenter).addScaledVector(surfaceDirection.normalize(), activeLandingHeight);
+    surfaceDirection.normalize();
+    ship.position.copy(planetCenter).addScaledVector(surfaceDirection, activeSurfaceRadius(surfaceDirection) + 0.8);
   }
   fuel = THREE.MathUtils.clamp(Number(snapshot.fuel)||0,0,100);
   credits = Math.max(0,Number(snapshot.credits)||0);
