@@ -551,6 +551,10 @@ function animate() {
     return;
   }
 
+  // Track the active planet's position so landed ships and landing targets follow it.
+  const previousActivePlanetCenter = new THREE.Vector3();
+  activePlanet.getWorldPosition(previousActivePlanetCenter);
+
   // Slowly animate the planets in the two distant star systems.
   for (const system of distantSystems) {
     system.angle += system.orbitSpeed * dt;
@@ -573,9 +577,16 @@ function animate() {
   );
   const orbitDelta = planet.position.clone().sub(previousPlanetPosition);
   atmosphere.position.copy(planet.position);
-  ship.position.add(orbitDelta);
+  if (activePlanet === planet) {
+    ship.position.add(orbitDelta);
+    if (landingTarget) landingTarget.add(orbitDelta);
+  }
   activePlanet.getWorldPosition(planetCenter);
-  if (landingTarget) landingTarget.add(orbitDelta);
+  if (activePlanet !== planet) {
+    const activePlanetDelta = planetCenter.clone().sub(previousActivePlanetCenter);
+    if (landed || onFoot) ship.position.add(activePlanetDelta);
+    if (landingTarget) landingTarget.add(activePlanetDelta);
+  }
 
   const forward = keys.has("w") || keys.has("arrowup") || touch.forward;
   const backward = keys.has("s") || keys.has("arrowdown") || touch.back;
