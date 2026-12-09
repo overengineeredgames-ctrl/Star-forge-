@@ -34,8 +34,10 @@ mount.appendChild(renderer.domElement);
 
 const planetRadius = 42;
 const playerHeight = 1.15;
-const atmosphereRadius = planetRadius + 8.5;
-const landingHeight = planetRadius + 0.8;
+let activePlanetRadius = planetRadius;
+let activeAtmosphereRadius = planetRadius + 8.5;
+let activeLandingHeight = activeLandingHeight;
+let activePlanet = planet;
 const planet = new THREE.Mesh(
   new THREE.SphereGeometry(planetRadius, 80, 64),
   new THREE.MeshStandardMaterial({ color: 0x245c82, roughness: 0.96, metalness: 0.01 })
@@ -182,12 +184,95 @@ for (const system of distantSystems) {
     Math.cos(system.angle) * system.orbitRadius
   );
   starGroup.add(planetMesh);
+  const planetAtmosphere = new THREE.Mesh(
+    new THREE.SphereGeometry(system.activeLandingHeight, 28, 20),
+    new THREE.MeshBasicMaterial({ color: system.starColor, transparent: true, opacity: 0.10, side: THREE.BackSide })
+  );
+  planetMesh.add(planetAtmosphere);
   system.starGroup = starGroup;
   system.planetMesh = planetMesh;
+  system.planetAtmosphere = planetAtmosphere;
   system.light = new THREE.PointLight(system.starColor, 1.5, 700, 1.8);
   system.light.position.copy(system.center);
   scene.add(system.light);
 }
+
+distantSystems[0].name = "CYGNUS REACH";
+distantSystems[0].planetName = "VERDANT";
+distantSystems[1].name = "ROSE NEBULA";
+distantSystems[1].planetName = "EMBER";
+const starSystems = [
+  { name: "SOLARA", starName: "SOLARA STAR", planetName: "AURELIA", starColor: 0xffd27a, planet, center: orbitCenter, radius: planetRadius, home: true },
+  ...distantSystems.map(system => ({
+    name: system.name, starName: system.name + " STAR", planetName: system.planetName,
+    starColor: system.starColor, planet: system.planetMesh, center: system.center,
+    radius: system.planetRadius, system
+  }))
+];
+
+const starMapButton = document.querySelector("#star-map-button");
+const starMapPanel = document.querySelector("#star-map-panel");
+const starMapList = document.querySelector("#star-map-list");
+const closeStarMap = document.querySelector("#close-star-map");
+function renderStarMap() {
+  starMapList.replaceChildren();
+  starSystems.forEach((system, index) => {
+    const card = document.createElement("div");
+    card.className = "star-map-entry";
+    const details = document.createElement("div");
+    details.className = "star-map-details";
+    const star = document.createElement("strong");
+    star.textContent = system.name;
+    const planetLabel = document.createElement("span");
+    planetLabel.textContent = "1 PLANET · " + system.planetName;
+    details.append(star, planetLabel);
+    const warp = document.createElement("button");
+    warp.className = "star-map-warp";
+    warp.type = "button";
+    warp.textContent = system.home ? "HOME" : "WARP";
+    warp.disabled = system.home;
+    warp.addEventListener("click", () => {
+      if (onFoot || landed) {
+        setStatus("BOARD YOUR SHIP AND LIFTOFF TO WARP");
+        return;
+      }
+      if (fuel < 30) {
+        setStatus("INSUFFICIENT FUEL · NEED 30%");
+        return;
+      }
+      fuel -= 30;
+      fuelValue.textContent = Math.ceil(fuel) + "%";
+      fuelFill.style.width = fuel + "%";
+      activePlanet = system.planet;
+      activePlanetRadius = system.radius;
+      activeAtmosphereRadius = system.radius + (system.home ? 8.5 : 8);
+      activeLandingHeight = system.radius + 0.8;
+      if (system.home) {
+        activePlanet.getWorldPosition(planetCenter);
+      } else {
+        activePlanet.getWorldPosition(planetCenter);
+      }
+      ship.position.copy(planetCenter).add(new THREE.Vector3(0, 0, activePlanetRadius + 48));
+      ship.quaternion.copy(defaultOrientation.ori);
+      speed = 0;
+      surfaceVelocity = 0;
+      landingAssist = false;
+      landingTarget = null;
+      landed = false;
+      pitchTilt = 0;
+      landingButton.textContent = "LANDING ASSIST";
+      setStatus("WARP COMPLETE · " + system.name);
+      starMapPanel.hidden = true;
+    });
+    card.append(details, warp);
+    starMapList.append(card);
+  });
+}
+starMapButton.addEventListener("click", () => {
+  renderStarMap();
+  starMapPanel.hidden = !starMapPanel.hidden;
+});
+closeStarMap.addEventListener("click", () => { starMapPanel.hidden = true; });
 
 const ship = new THREE.Group();
 const hull = new THREE.Mesh(
@@ -233,6 +318,9 @@ const thrustValue = document.querySelector("#thrust-value");
 const aimStick = document.querySelector("#aim-stick");
 const aimThumb = document.querySelector("#aim-thumb");
 let verticalThrust = 0;
+let fuel = 100;
+const fuelValue = document.querySelector("#fuel-value");
+const fuelFill = document.querySelector("#fuel-fill");
 let aimPointer = null;
 let aimX = 0;
 let aimY = 0;
@@ -333,7 +421,8 @@ mount.addEventListener("pointercancel", stopLook);
 const clock = new THREE.Clock();
 const velocity = new THREE.Vector3();
 const cameraOffset = new THREE.Vector3(0, 2.4, 7.2);
-const planetCenter = planet.position;
+const planetCenter = new THREE.Vector3();
+activePlanet.getWorldPosition(planetCenter);
 let speed = 0;
 let surfaceVelocity = 0;
 let landed = false;
@@ -345,7 +434,7 @@ function setStatus(message) {
 }
 
 function updateRegion(distance) {
-  regionLabel.textContent = landed ? "PLANET SURFACE" : distance < atmosphereRadius ? "PLANETARY ATMOSPHERE" : "ORBITAL SPACE";
+  regionLabel.textContent = landed ? "PLANET SURFACE" : distance < activeAtmosphereRadius ? "PLANETARY ATMOSPHERE" : "ORBITAL SPACE";
 }
 
 function orientShip(forward, surfaceUp = new THREE.Vector3(0, 1, 0)) {
@@ -382,12 +471,12 @@ landingButton.addEventListener("click", () => {
   }
   if (onFoot) return;
   const radial = ship.position.clone().sub(planetCenter);
-  if (radial.length() > 65) {
+  if (radial.length() > activePlanetRadius + 23) {
     setStatus("APPROACH THE PLANET FIRST");
     return;
   }
   radial.normalize();
-  landingTarget = planetCenter.clone().addScaledVector(radial, landingHeight);
+  landingTarget = planetCenter.clone().addScaledVector(radial, activeLandingHeight);
   landingAssist = true;
   landed = false;
   surfaceVelocity = 0;
@@ -404,7 +493,7 @@ function exitShip() {
   footHeading.addScaledVector(footRadial, -footHeading.dot(footRadial)).normalize();
   footYaw = 0;
   footPitch = 0;
-  camera.position.copy(planetCenter).addScaledVector(footRadial, planetRadius + playerHeight);
+  camera.position.copy(planetCenter).addScaledVector(footRadial, activePlanetRadius + playerHeight);
   camera.up.copy(footRadial);
   camera.lookAt(camera.position.clone().add(footHeading));
   exitButton.hidden = true;
@@ -484,6 +573,7 @@ function animate() {
   const orbitDelta = planet.position.clone().sub(previousPlanetPosition);
   atmosphere.position.copy(planet.position);
   ship.position.add(orbitDelta);
+  activePlanet.getWorldPosition(planetCenter);
   if (landingTarget) landingTarget.add(orbitDelta);
 
   const forward = keys.has("w") || keys.has("arrowup") || touch.forward;
@@ -505,11 +595,11 @@ function animate() {
     if (right || footInput.right) move.add(rightVector);
     if (left || footInput.left) move.sub(rightVector);
     if (move.lengthSq() > 0) {
-      move.normalize().multiplyScalar(3.2 * dt / (planetRadius + playerHeight));
+      move.normalize().multiplyScalar(3.2 * dt / (activePlanetRadius + playerHeight));
       footRadial.add(move).normalize();
     }
     footHeading.addScaledVector(footRadial, -footHeading.dot(footRadial)).normalize();
-    const footPosition = planetCenter.clone().addScaledVector(footRadial, planetRadius + playerHeight);
+    const footPosition = planetCenter.clone().addScaledVector(footRadial, activePlanetRadius + playerHeight);
     camera.position.copy(footPosition);
     camera.up.copy(footRadial);
     const viewDirection = footHeading.clone().applyAxisAngle(footRadial, footYaw);
@@ -517,8 +607,8 @@ function animate() {
     camera.lookAt(footPosition.clone().add(viewDirection));
     regionLabel.textContent = "PLANET SURFACE";
     speedLabel.textContent = move.lengthSq() > 0 ? "3" : "0";
-    planet.rotation.y += dt * 0.025;
-    atmosphere.rotation.y = planet.rotation.y;
+    activePlanet.rotation.y += dt * 0.025;
+    if (activePlanet === planet) atmosphere.rotation.y = planet.rotation.y;
     stars.rotation.y += dt * 0.0015;
     renderer.render(scene, camera);
     return;
@@ -559,8 +649,21 @@ function animate() {
       pitchTilt = nextPitch;
     }
   }
+  // Fuel drains gently while flying and faster under boost; warp has a fixed cost.
+  if (fuel > 0 && (verticalThrust > 0 || forward || backward || boosting)) {
+    const burnRate = boosting ? 0.22 : verticalThrust > 0 ? 0.10 : 0.045;
+    fuel = Math.max(0, fuel - burnRate * dt);
+    fuelValue.textContent = Math.ceil(fuel) + "%";
+    fuelFill.style.width = fuel + "%";
+  }
+  if (fuel <= 0) {
+    verticalThrust = 0;
+    thrustSlider.value = "0";
+    thrustValue.textContent = "0%";
+  }
+
   // Slider is a conventional forward throttle: 0 = idle, 100 = full forward.
-  if (verticalThrust > 0) {
+  if (verticalThrust > 0 && fuel > 0) {
     speed = THREE.MathUtils.damp(speed, verticalThrust * (boosting ? 32 : 18), 2.8, dt);
   } else if (forward) {
     speed = Math.min(speed + (boosting ? 15 : 7) * dt, boosting ? 32 : 18);
@@ -604,7 +707,7 @@ function animate() {
       const currentDistance = currentRadial.length();
       currentRadial.normalize();
 
-      if (currentDistance < atmosphereRadius) {
+      if (currentDistance < activeAtmosphereRadius) {
         surfaceVelocity -= 2.6 * dt;
       } else {
         surfaceVelocity = THREE.MathUtils.damp(surfaceVelocity, 0, 1.5, dt);
@@ -616,10 +719,10 @@ function animate() {
         ship.position.addScaledVector(currentRadial, surfaceVelocity * dt);
       }
 
-      if (currentDistance < atmosphereRadius) {
+      if (currentDistance < activeAtmosphereRadius) {
         const afterMove = ship.position.clone().sub(planetCenter);
-        if (afterMove.length() <= landingHeight && surfaceVelocity < 0) {
-          afterMove.setLength(landingHeight);
+        if (afterMove.length() <= activeLandingHeight && surfaceVelocity < 0) {
+          afterMove.setLength(activeLandingHeight);
           ship.position.copy(planetCenter).add(afterMove);
           finishLanding();
         }
@@ -634,8 +737,8 @@ function animate() {
   camera.position.lerp(desiredCamera, 1 - Math.exp(-4 * dt));
   camera.lookAt(ship.position.clone().add(new THREE.Vector3(0, 0, -5).applyQuaternion(ship.quaternion)));
 
-  planet.rotation.y += dt * 0.025;
-  atmosphere.rotation.y = planet.rotation.y;
+  activePlanet.rotation.y += dt * 0.025;
+  if (activePlanet === planet) atmosphere.rotation.y = planet.rotation.y;
   stars.rotation.y += dt * 0.0015;
   speedLabel.textContent = Math.round(Math.abs(speed) * 12).toString();
 
