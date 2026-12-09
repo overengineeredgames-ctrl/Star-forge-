@@ -665,9 +665,9 @@ function animate() {
   // Slider is a conventional forward throttle: 0 = idle, 100 = full forward.
   if (verticalThrust > 0 && fuel > 0) {
     speed = THREE.MathUtils.damp(speed, verticalThrust * (boosting ? 32 : 18), 2.8, dt);
-  } else if (forward) {
+  } else if (forward && fuel > 0) {
     speed = Math.min(speed + (boosting ? 15 : 7) * dt, boosting ? 32 : 18);
-  } else if (backward) {
+  } else if (backward && fuel > 0) {
     speed = Math.max(speed - 12 * dt, -5);
   } else {
     speed = THREE.MathUtils.damp(speed, 0, 0.22, dt);
