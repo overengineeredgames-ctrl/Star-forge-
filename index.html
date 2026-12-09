@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#050914" />
   <meta name="description" content="STARFORGE — your universe, your civilization." />
   <title>STARFORGE — Prototype</title>
-  <link rel="stylesheet" href="./styles.css?v=controls-rebuild-2" />
+  <link rel="stylesheet" href="./styles.css?v=planet-dpad-1" />
   <script type="importmap">
     {
       "imports": {
@@ -45,6 +45,13 @@
     <div class="reticle" aria-hidden="true"></div>
     <div class="hint" id="hint">WASD / ARROWS TO FLY · Q DESCEND · E ASCEND · SHIFT BOOST</div>
     <div id="touch-overlay" aria-label="Mobile flight controls">
+      <div class="planet-dpad" id="planet-dpad" aria-label="Planet walking controls">
+        <button type="button" data-walk="forward" aria-label="Walk forward">▲</button>
+        <button type="button" data-walk="left" aria-label="Walk left">◀</button>
+        <button type="button" data-walk="backward" aria-label="Walk backward">▼</button>
+        <button type="button" data-walk="right" aria-label="Walk right">▶</button>
+      </div>
+
       <div class="thrust-control">
         <div class="thrust-readout"><span>THROTTLE</span><strong id="thrust-value">0%</strong></div>
         <input id="vertical-thrust" type="range" min="0" max="100" value="0" step="1" aria-label="Vertical thrust percentage" />
@@ -64,7 +71,7 @@
     <div class="rotate-prompt">ROTATE YOUR DEVICE<span>STARFORGE IS DESIGNED TO BE PLAYED IN LANDSCAPE</span></div>
     <div class="loading" id="loading">INITIALIZING STARFORGE…</div>
   </main>
-  <script type="module" src="./src/main.js?v=tilt-range-2"></script>
+  <script type="module" src="./src/main.js?v=planet-dpad-1"></script>
 </body>
 </html>
 <!-- STARFORGE-LANDING-RETRY-20261209 -->
