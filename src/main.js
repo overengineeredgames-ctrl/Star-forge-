@@ -43,6 +43,15 @@ const planet = new THREE.Mesh(
 planet.position.set(-3, -2, -18);
 scene.add(planet);
 
+// The planet follows a wide, slow orbit around a nearby visible sun.
+// Keep the starting point exactly where it already was so the current spawn
+// and landing approach remain familiar.
+const orbitCenter = new THREE.Vector3(-75, -2, -65);
+const orbitOffset = planet.position.clone().sub(orbitCenter);
+const orbitRadius = Math.hypot(orbitOffset.x, orbitOffset.z);
+let orbitAngle = Math.atan2(orbitOffset.x, orbitOffset.z);
+const orbitSpeed = 0.0035; // radians per second — a deliberately slow orbit
+
 // Colored surface plots: broad curved patches laid just above the planet so
 // they read as distinct regions rather than flat stickers.
 const plotColors = [0x3d9b58, 0x287fc4, 0xb94b45, 0xc69a3c, 0x8060b8, 0x39a6a0, 0x8caa49];
@@ -90,10 +99,28 @@ starGeometry.setAttribute("position", new THREE.BufferAttribute(starPositions, 3
 const stars = new THREE.Points(starGeometry, new THREE.PointsMaterial({ color: 0xb8d8ff, size: 0.85, sizeAttenuation: true }));
 scene.add(stars);
 
-scene.add(new THREE.HemisphereLight(0x9acbff, 0x101525, 1.15));
-const sun = new THREE.DirectionalLight(0xffe2bd, 2.4);
-sun.position.set(18, 12, 15);
+// A glowing star with a soft outer corona, placed at the center of the orbit.
+const sunVisual = new THREE.Group();
+sunVisual.position.copy(orbitCenter);
+const sunCore = new THREE.Mesh(
+  new THREE.SphereGeometry(10, 32, 24),
+  new THREE.MeshBasicMaterial({ color: 0xffd27a })
+);
+sunVisual.add(sunCore);
+const sunCorona = new THREE.Mesh(
+  new THREE.SphereGeometry(14, 32, 24),
+  new THREE.MeshBasicMaterial({ color: 0xffa43d, transparent: true, opacity: 0.16, side: THREE.BackSide })
+);
+sunVisual.add(sunCorona);
+scene.add(sunVisual);
+
+scene.add(new THREE.HemisphereLight(0x9acbff, 0x101525, 0.9));
+const sun = new THREE.DirectionalLight(0xffe2bd, 2.8);
+sun.position.copy(orbitCenter);
 scene.add(sun);
+const sunlight = new THREE.PointLight(0xffc879, 2.2, 700, 1.5);
+sunlight.position.copy(orbitCenter);
+scene.add(sunlight);
 
 const ship = new THREE.Group();
 const hull = new THREE.Mesh(
@@ -366,6 +393,21 @@ function animate() {
     renderer.render(scene, camera);
     return;
   }
+
+  // Advance the planet around the sun and carry the ship with the moving
+  // planetary frame so flight, landing, and walking stay planet-relative.
+  const previousPlanetPosition = planet.position.clone();
+  orbitAngle += orbitSpeed * dt;
+  planet.position.set(
+    orbitCenter.x + Math.sin(orbitAngle) * orbitRadius,
+    previousPlanetPosition.y,
+    orbitCenter.z + Math.cos(orbitAngle) * orbitRadius
+  );
+  const orbitDelta = planet.position.clone().sub(previousPlanetPosition);
+  atmosphere.position.copy(planet.position);
+  ship.position.add(orbitDelta);
+  if (landingTarget) landingTarget.add(orbitDelta);
+
   const forward = keys.has("w") || keys.has("arrowup") || touch.forward;
   const backward = keys.has("s") || keys.has("arrowdown") || touch.back;
   const left = keys.has("a") || keys.has("arrowleft") || touch.left;
