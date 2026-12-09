@@ -221,6 +221,17 @@ function orientShip(forward, surfaceUp = new THREE.Vector3(0, 1, 0)) {
 }
 
 landingButton.addEventListener("click", () => {
+  // The same button becomes the takeoff control after a successful landing.
+  if (landed && !onFoot) {
+    ship.quaternion.copy(defaultOrientation.ori);
+    ship.rotation.z = 0;
+    camera.up.set(0, 1, 0);
+    landed = false;
+    surfaceVelocity = 8;
+    landingButton.textContent = "LANDING ASSIST";
+    setStatus("TAKING OFF");
+    return;
+  }
   if (landingAssist) {
     landingAssist = false;
     landingTarget = null;
@@ -228,6 +239,7 @@ landingButton.addEventListener("click", () => {
     setStatus("MANUAL FLIGHT");
     return;
   }
+  if (onFoot) return;
   const radial = ship.position.clone().sub(planetCenter);
   if (radial.length() > 65) {
     setStatus("APPROACH THE PLANET FIRST");
@@ -291,8 +303,8 @@ function finishLanding() {
   surfaceVelocity = 0;
   speed = 0;
   velocity.set(0, 0, 0);
-  landingButton.textContent = "LANDED";
-  setStatus("TOUCHDOWN · USE ASCEND TO TAKE OFF");
+  landingButton.textContent = "LIFTOFF";
+  setStatus("TOUCHDOWN · READY FOR LIFTOFF");
 }
 
 function animate() {
