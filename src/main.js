@@ -13,9 +13,17 @@ const mainMenu = document.querySelector("#main-menu");
 const singlePlayerButton = document.querySelector("#single-player");
 let gameStarted = false;
 
+const saveSelector = document.querySelector("#save-selector");
+const saveSlotList = document.querySelector("#save-slot-list");
+const saveSelectorBack = document.querySelector("#save-selector-back");
+const saveGameButton = document.querySelector("#save-game-button");
+
 singlePlayerButton.addEventListener("click", () => {
-  gameStarted = true;
-  mainMenu.hidden = true;
+  renderSaveSlots();
+  saveSelector.hidden = false;
+});
+saveSelectorBack.addEventListener("click", () => {
+  saveSelector.hidden = true;
 });
 
 
@@ -1011,6 +1019,239 @@ function animate() {
 
   renderer.render(scene, camera);
 }
+
+
+// Three independent save slots stored locally in this browser/device.
+const SAVE_STORAGE_KEY = "starforge-save-slots-v1";
+let activeSaveSlot = null;
+const initialOrbitAngle = orbitAngle;
+const initialDistantAngles = distantSystems.map(system => system.angle);
+
+function readSaveSlots() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(SAVE_STORAGE_KEY) || "{}");
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+function writeSaveSlots(slots) {
+  localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(slots));
+}
+function saveSnapshot() {
+  return {
+    version: 1,
+    savedAt: Date.now(),
+    activeSystemIndex: Math.max(0, starSystems.findIndex(system => system.planet === activePlanet)),
+    shipPosition: ship.position.toArray(),
+    shipQuaternion: ship.quaternion.toArray(),
+    homeOrbitAngle: orbitAngle,
+    distantAngles: distantSystems.map(system => system.angle),
+    fuel, credits, collectedOre,
+    visitedSystems: Array.from(visitedSystems),
+    activeMission: activeMission ? { ...activeMission } : null,
+    speed, surfaceVelocity, landed, onFoot, landingAssist,
+    landingTarget: landingTarget ? landingTarget.toArray() : null,
+    pitchTilt, verticalThrust,
+    footRadial: footRadial.toArray(),
+    footHeading: footHeading.toArray(),
+    footPitch, footYaw,
+    miningActive,
+    meteors: meteors.map(meteor => ({ phase: meteor.phase, amount: meteor.amount, respawn: meteor.respawn }))
+  };
+}
+function saveCurrentGame(showMessage = true) {
+  if (activeSaveSlot === null || !gameStarted) return false;
+  try {
+    const slots = readSaveSlots();
+    slots[String(activeSaveSlot)] = saveSnapshot();
+    writeSaveSlots(slots);
+    if (showMessage) {
+      saveGameButton.textContent = "SAVED!";
+      setTimeout(() => { saveGameButton.textContent = "SAVE"; }, 1100);
+    }
+    return true;
+  } catch (error) {
+    if (showMessage) setStatus("SAVE FAILED · BROWSER STORAGE UNAVAILABLE");
+    return false;
+  }
+}
+function refreshSaveUI() {
+  fuelValue.textContent = Math.ceil(fuel) + "%";
+  fuelFill.style.width = fuel + "%";
+  shopFuelValue.textContent = Math.ceil(fuel) + "%";
+  thrustSlider.value = String(Math.round(verticalThrust * 100));
+  thrustValue.textContent = Math.round(verticalThrust * 100) + "%";
+  updateSellUI();
+  mineButton.classList.toggle("active", miningActive);
+  mineButton.textContent = miningActive ? "STOP MINING" : "MINE";
+  touchOverlay.classList.toggle("on-foot", onFoot);
+  if (onFoot) {
+    exitButton.hidden = true;
+    enterButton.hidden = false;
+    enterButton.style.display = "block";
+    landingButton.hidden = true;
+    hint.textContent = "WASD TO WALK · DRAG TO LOOK · ENTER SHIP TO FLY";
+    camera.position.copy(planetCenter).addScaledVector(footRadial, activePlanetRadius + playerHeight);
+    camera.up.copy(footRadial);
+    const viewDirection = footHeading.clone().applyAxisAngle(footRadial, footYaw);
+    viewDirection.addScaledVector(footRadial, Math.sin(footPitch));
+    camera.lookAt(camera.position.clone().add(viewDirection));
+  } else {
+    enterButton.hidden = true;
+    enterButton.style.display = "";
+    exitButton.hidden = !landed;
+    landingButton.hidden = false;
+    landingButton.textContent = landed ? "LIFTOFF" : landingAssist ? "CANCEL LANDING" : "LANDING ASSIST";
+    hint.textContent = "WASD / ARROWS TO FLY · Q DESCEND · E ASCEND · SHIFT BOOST";
+    camera.up.set(0, 1, 0);
+  }
+  if (miningActive) miningStatusLabel.textContent = "SCANNING FOR METEORS…";
+}
+function startFreshSave(slotNumber) {
+  activeSaveSlot = slotNumber;
+  activePlanet = starSystems[0].planet;
+  activePlanetRadius = starSystems[0].radius;
+  activeAtmosphereRadius = activePlanetRadius + 8.5;
+  activeLandingHeight = activePlanetRadius + 0.8;
+  orbitAngle = initialOrbitAngle;
+  planet.position.set(orbitCenter.x + Math.sin(orbitAngle) * orbitRadius, orbitCenter.y, orbitCenter.z + Math.cos(orbitAngle) * orbitRadius);
+  atmosphere.position.copy(planet.position);
+  distantSystems.forEach((system,index) => {
+    system.angle = initialDistantAngles[index];
+    system.planetMesh.position.set(Math.sin(system.angle)*system.orbitRadius,0,Math.cos(system.angle)*system.orbitRadius);
+  });
+  activePlanet.getWorldPosition(planetCenter);
+  ship.position.set(0,0,75);
+  ship.quaternion.copy(defaultOrientation.ori);
+  speed = 0; surfaceVelocity = 0; landed = false; onFoot = false;
+  landingAssist = false; landingTarget = null; pitchTilt = 0;
+  verticalThrust = 0; fuel = 100; credits = 100; collectedOre = 0;
+  visitedSystems.clear(); visitedSystems.add("SOLARA"); activeMission = null;
+  footRadial.set(0,1,0); footHeading.set(0,0,-1); footPitch = 0; footYaw = 0;
+  miningActive = false; miningTarget = null; previousMiningStatus = "";
+  mineButton.classList.remove("active"); mineButton.textContent = "MINE";
+  for (let i=0;i<meteors.length;i++) {
+    meteors[i].phase = ((i % 2) * 0.48 + Math.floor(i/2) * 0.117) % 1;
+    meteors[i].amount = meteors[i].maxAmount;
+    meteors[i].respawn = 0;
+    meteors[i].mesh.visible = true;
+  }
+  keys.clear();
+  for (const direction of Object.keys(footInput)) footInput[direction] = false;
+  aimX = 0; aimY = 0; touch.boost = false;
+  thrustSlider.value = "0"; thrustValue.textContent = "0%";
+  landingButton.textContent = "LANDING ASSIST";
+  setStatus("NEW UNIVERSE · SOLARA SYSTEM");
+  renderStarMap();
+  refreshSaveUI();
+  gameStarted = true;
+  mainMenu.hidden = true;
+  saveSelector.hidden = true;
+  saveCurrentGame(false);
+}
+function loadSave(slotNumber) {
+  const snapshot = readSaveSlots()[String(slotNumber)];
+  if (!snapshot || snapshot.version !== 1) return false;
+  activeSaveSlot = slotNumber;
+  const systemIndex = Math.max(0,Math.min(starSystems.length-1,Number(snapshot.activeSystemIndex)||0));
+  activePlanet = starSystems[systemIndex].planet;
+  activePlanetRadius = starSystems[systemIndex].radius;
+  activeAtmosphereRadius = activePlanetRadius + (systemIndex === 0 ? 8.5 : 8);
+  activeLandingHeight = activePlanetRadius + 0.8;
+  orbitAngle = Number.isFinite(snapshot.homeOrbitAngle) ? snapshot.homeOrbitAngle : initialOrbitAngle;
+  planet.position.set(orbitCenter.x + Math.sin(orbitAngle)*orbitRadius,orbitCenter.y,orbitCenter.z + Math.cos(orbitAngle)*orbitRadius);
+  atmosphere.position.copy(planet.position);
+  distantSystems.forEach((system,index) => {
+    system.angle = Number.isFinite(snapshot.distantAngles?.[index]) ? snapshot.distantAngles[index] : initialDistantAngles[index];
+    system.planetMesh.position.set(Math.sin(system.angle)*system.orbitRadius,0,Math.cos(system.angle)*system.orbitRadius);
+  });
+  activePlanet.getWorldPosition(planetCenter);
+  if (Array.isArray(snapshot.shipPosition) && snapshot.shipPosition.length === 3) ship.position.fromArray(snapshot.shipPosition);
+  if (Array.isArray(snapshot.shipQuaternion) && snapshot.shipQuaternion.length === 4) ship.quaternion.fromArray(snapshot.shipQuaternion).normalize();
+  fuel = THREE.MathUtils.clamp(Number(snapshot.fuel)||0,0,100);
+  credits = Math.max(0,Number(snapshot.credits)||0);
+  collectedOre = THREE.MathUtils.clamp(Number(snapshot.collectedOre)||0,0,250);
+  visitedSystems.clear();
+  (Array.isArray(snapshot.visitedSystems) ? snapshot.visitedSystems : ["SOLARA"]).forEach(name => { if (starSystems.some(system=>system.name===name)) visitedSystems.add(name); });
+  if (!visitedSystems.size) visitedSystems.add("SOLARA");
+  activeMission = snapshot.activeMission && typeof snapshot.activeMission === "object" ? { ...snapshot.activeMission } : null;
+  speed = Number(snapshot.speed)||0;
+  surfaceVelocity = Number(snapshot.surfaceVelocity)||0;
+  landed = Boolean(snapshot.landed);
+  onFoot = Boolean(snapshot.onFoot);
+  landingAssist = Boolean(snapshot.landingAssist);
+  landingTarget = Array.isArray(snapshot.landingTarget) && snapshot.landingTarget.length===3 ? new THREE.Vector3().fromArray(snapshot.landingTarget) : null;
+  pitchTilt = Number(snapshot.pitchTilt)||0;
+  verticalThrust = THREE.MathUtils.clamp(Number(snapshot.verticalThrust)||0,0,1);
+  if (Array.isArray(snapshot.footRadial) && snapshot.footRadial.length===3) footRadial.fromArray(snapshot.footRadial).normalize();
+  if (Array.isArray(snapshot.footHeading) && snapshot.footHeading.length===3) footHeading.fromArray(snapshot.footHeading).normalize();
+  footPitch = Number(snapshot.footPitch)||0;
+  footYaw = Number(snapshot.footYaw)||0;
+  miningActive = Boolean(snapshot.miningActive);
+  if (Array.isArray(snapshot.meteors)) snapshot.meteors.forEach((saved,index) => {
+    if (!meteors[index] || !saved) return;
+    meteors[index].phase = Number.isFinite(saved.phase) ? saved.phase : meteors[index].phase;
+    meteors[index].amount = THREE.MathUtils.clamp(Number(saved.amount)||0,0,meteors[index].maxAmount);
+    meteors[index].respawn = Math.max(0,Number(saved.respawn)||0);
+    meteors[index].mesh.visible = meteors[index].respawn <= 0 && meteors[index].amount > 0;
+  });
+  if (activePlanet === planet) {
+    ship.position.add(new THREE.Vector3(0,0,0));
+  }
+  keys.clear();
+  for (const direction of Object.keys(footInput)) footInput[direction] = false;
+  aimX = 0; aimY = 0;
+  renderStarMap();
+  refreshSaveUI();
+  setStatus("SAVE " + slotNumber + " LOADED");
+  gameStarted = true;
+  mainMenu.hidden = true;
+  saveSelector.hidden = true;
+  saveCurrentGame(false);
+  return true;
+}
+function renderSaveSlots() {
+  saveSlotList.replaceChildren();
+  const slots = readSaveSlots();
+  for (let slot=1;slot<=3;slot++) {
+    const saved = slots[String(slot)];
+    const row = document.createElement("div");
+    row.className = "save-slot";
+    const main = document.createElement("button");
+    main.type = "button";
+    main.className = "save-slot-main" + (saved ? "" : " empty");
+    const title = document.createElement("strong");
+    title.textContent = "SAVE SLOT " + slot;
+    const detail = document.createElement("span");
+    detail.textContent = saved ? "LAST SAVED · " + new Date(saved.savedAt || Date.now()).toLocaleString() + " · TAP TO LOAD" : "EMPTY SLOT · START NEW GAME";
+    main.append(title,detail);
+    main.addEventListener("click", () => saved ? loadSave(slot) : startFreshSave(slot));
+    row.append(main);
+    if (saved) {
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "save-slot-delete";
+      remove.textContent = "DEL";
+      remove.setAttribute("aria-label","Delete save slot " + slot);
+      remove.addEventListener("click", () => {
+        const current = readSaveSlots();
+        delete current[String(slot)];
+        writeSaveSlots(current);
+        if (activeSaveSlot === slot) activeSaveSlot = null;
+        renderSaveSlots();
+      });
+      row.append(remove);
+    }
+    saveSlotList.append(row);
+  }
+}
+saveGameButton.addEventListener("click", () => {
+  if (!saveCurrentGame(true)) setStatus("NO ACTIVE SAVE SLOT");
+});
+setInterval(() => { if (gameStarted && activeSaveSlot !== null) saveCurrentGame(false); }, 5000);
+addEventListener("pagehide", () => { saveCurrentGame(false); });
+addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") saveCurrentGame(false); });
 
 addEventListener("resize", () => {
   camera.aspect = innerWidth / innerHeight;
