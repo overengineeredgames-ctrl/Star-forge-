@@ -46,7 +46,7 @@ scene.add(planet);
 // The planet follows a wide, slow orbit around a nearby visible sun.
 // Keep the starting point exactly where it already was so the current spawn
 // and landing approach remain familiar.
-const orbitCenter = new THREE.Vector3(-75, -2, -65);
+const orbitCenter = new THREE.Vector3(-155, -2, -145);
 const orbitOffset = planet.position.clone().sub(orbitCenter);
 const orbitRadius = Math.hypot(orbitOffset.x, orbitOffset.z);
 let orbitAngle = Math.atan2(orbitOffset.x, orbitOffset.z);
@@ -103,12 +103,12 @@ scene.add(stars);
 const sunVisual = new THREE.Group();
 sunVisual.position.copy(orbitCenter);
 const sunCore = new THREE.Mesh(
-  new THREE.SphereGeometry(10, 32, 24),
+  new THREE.SphereGeometry(58, 48, 32),
   new THREE.MeshBasicMaterial({ color: 0xffd27a })
 );
 sunVisual.add(sunCore);
 const sunCorona = new THREE.Mesh(
-  new THREE.SphereGeometry(14, 32, 24),
+  new THREE.SphereGeometry(76, 48, 32),
   new THREE.MeshBasicMaterial({ color: 0xffa43d, transparent: true, opacity: 0.16, side: THREE.BackSide })
 );
 sunVisual.add(sunCorona);
@@ -118,7 +118,7 @@ scene.add(new THREE.HemisphereLight(0x9acbff, 0x101525, 0.9));
 const sun = new THREE.DirectionalLight(0xffe2bd, 2.8);
 sun.position.copy(orbitCenter);
 scene.add(sun);
-const sunlight = new THREE.PointLight(0xffc879, 2.2, 700, 1.5);
+const sunlight = new THREE.PointLight(0xffc879, 2.6, 1500, 1.5);
 sunlight.position.copy(orbitCenter);
 scene.add(sunlight);
 
