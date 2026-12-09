@@ -231,7 +231,7 @@ function renderStarMap() {
     warp.className = "star-map-warp";
     warp.type = "button";
     warp.textContent = system.home ? "HOME" : "WARP";
-    warp.disabled = system.home;
+    warp.disabled = false;
     warp.addEventListener("click", () => {
       if (onFoot || landed) {
         setStatus("BOARD YOUR SHIP AND LIFTOFF TO WARP");
@@ -661,9 +661,13 @@ function animate() {
       pitchTilt = nextPitch;
     }
   }
-  // Fuel drains gently while flying and faster under boost; warp has a fixed cost.
-  if (fuel > 0 && (verticalThrust > 0 || forward || backward || boosting)) {
-    const burnRate = boosting ? 0.22 : verticalThrust > 0 ? 0.10 : 0.045;
+  // Burn fuel while the ship is actually moving under propulsion.
+  // Cruise is noticeable, boost burns faster, and vertical ascent uses fuel too.
+  const poweredFlight = !landed && !onFoot && (
+    Math.abs(speed) > 0.35 || verticalThrust > 0 || (ascend && surfaceVelocity < 10)
+  );
+  if (fuel > 0 && poweredFlight) {
+    const burnRate = boosting ? 0.9 : verticalThrust > 0 ? 0.65 : ascend ? 0.65 : 0.35;
     fuel = Math.max(0, fuel - burnRate * dt);
     fuelValue.textContent = Math.ceil(fuel) + "%";
     fuelFill.style.width = fuel + "%";
