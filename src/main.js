@@ -142,6 +142,9 @@ let verticalThrust = 0;
 let aimPointer = null;
 let aimX = 0;
 let aimY = 0;
+// Pitch is tracked independently and hard-clamped so steering cannot overshoot.
+const MAX_PITCH_TILT = THREE.MathUtils.degToRad(32);
+let pitchTilt = 0;
 
 thrustSlider.addEventListener("input", () => {
   verticalThrust = Number(thrustSlider.value) / 100;
@@ -247,13 +250,14 @@ function orientShip(forward, surfaceUp = new THREE.Vector3(0, 1, 0)) {
   const shipRight = new THREE.Vector3().crossVectors(shipForward, up).normalize();
   const basis = new THREE.Matrix4().makeBasis(shipRight, up, shipForward.clone().negate());
   ship.quaternion.setFromRotationMatrix(basis);
+  pitchTilt = 0;
 }
 
 landingButton.addEventListener("click", () => {
   // The same button becomes the takeoff control after a successful landing.
   if (landed && !onFoot) {
     ship.quaternion.copy(defaultOrientation.ori);
-    ship.rotation.z = 0;
+    pitchTilt = 0;
     camera.up.set(0, 1, 0);
     landed = false;
     surfaceVelocity = 8;
@@ -403,9 +407,18 @@ function animate() {
   // Screen-down (positive aimY) means nose DOWN; screen-up means nose UP.
   // Rotate around the ship's local wing-to-wing axis, never its roll axis.
   if (Math.abs(aimY) > 0.025) {
-    const shipRightAxis = new THREE.Vector3(1, 0, 0).applyQuaternion(ship.quaternion).normalize();
-    const pitchDelta = new THREE.Quaternion().setFromAxisAngle(shipRightAxis, -aimY * 1.5 * dt);
-    ship.quaternion.premultiply(pitchDelta).normalize();
+    const nextPitch = THREE.MathUtils.clamp(
+      pitchTilt - aimY * 1.5 * dt,
+      -MAX_PITCH_TILT,
+      MAX_PITCH_TILT
+    );
+    const pitchStep = nextPitch - pitchTilt;
+    if (Math.abs(pitchStep) > 0.000001) {
+      const shipRightAxis = new THREE.Vector3(1, 0, 0).applyQuaternion(ship.quaternion).normalize();
+      const pitchDelta = new THREE.Quaternion().setFromAxisAngle(shipRightAxis, pitchStep);
+      ship.quaternion.premultiply(pitchDelta).normalize();
+      pitchTilt = nextPitch;
+    }
   }
   // Slider is a conventional forward throttle: 0 = idle, 100 = full forward.
   if (verticalThrust > 0) {
@@ -435,7 +448,7 @@ function animate() {
     if (landed && ascend) {
       // Every launch returns to the startup-defined default.ori attitude.
       ship.quaternion.copy(defaultOrientation.ori);
-      ship.rotation.z = 0;
+      pitchTilt = 0;
       camera.up.set(0, 1, 0);
       landed = false;
       surfaceVelocity = 8;
@@ -473,10 +486,6 @@ function animate() {
         }
       }
     }
-  }
-
-  if (!landed && !landingAssist) {
-    ship.rotation.z = THREE.MathUtils.damp(ship.rotation.z, 0, 5, dt);
   }
 
   const currentDistance = ship.position.distanceTo(planetCenter);
