@@ -6,6 +6,9 @@ const regionLabel = document.querySelector("#region");
 const statusLabel = document.querySelector("#flight-status");
 const loading = document.querySelector("#loading");
 const landingButton = document.querySelector("#landing-assist");
+const exitButton = document.querySelector("#exit-ship");
+const enterButton = document.querySelector("#enter-ship");
+const hint = document.querySelector("#hint");
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x050914);
@@ -88,6 +91,14 @@ scene.add(ship);
 
 const keys = new Set();
 const touch = { forward: false, back: false, left: false, right: false, boost: false, ascend: false, descend: false };
+let onFoot = false;
+let footRadial = new THREE.Vector3(0, 1, 0);
+let footHeading = new THREE.Vector3(0, 0, -1);
+let footYaw = 0;
+let footPitch = 0;
+let lookPointer = null;
+let lastLookX = 0;
+let lastLookY = 0;
 addEventListener("keydown", event => {
   keys.add(event.key.toLowerCase());
   if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(event.key.toLowerCase())) event.preventDefault();
@@ -102,6 +113,24 @@ document.querySelectorAll("[data-control]").forEach(button => {
   button.addEventListener("pointercancel", () => set(false));
   button.addEventListener("lostpointercapture", () => set(false));
 });
+
+mount.addEventListener("pointerdown", event => {
+  if (!onFoot || event.target.closest("button")) return;
+  lookPointer = event.pointerId;
+  lastLookX = event.clientX;
+  lastLookY = event.clientY;
+  mount.setPointerCapture(event.pointerId);
+});
+mount.addEventListener("pointermove", event => {
+  if (!onFoot || lookPointer !== event.pointerId) return;
+  footYaw -= (event.clientX - lastLookX) * 0.004;
+  footPitch = THREE.MathUtils.clamp(footPitch - (event.clientY - lastLookY) * 0.003, -1.15, 1.15);
+  lastLookX = event.clientX;
+  lastLookY = event.clientY;
+});
+const stopLook = event => { if (lookPointer === event.pointerId) lookPointer = null; };
+mount.addEventListener("pointerup", stopLook);
+mount.addEventListener("pointercancel", stopLook);
 
 const clock = new THREE.Clock();
 const velocity = new THREE.Vector3();
@@ -143,6 +172,40 @@ landingButton.addEventListener("click", () => {
   setStatus("LANDING ASSIST ACTIVE");
 });
 
+function exitShip() {
+  if (!landed || onFoot) return;
+  onFoot = true;
+  footRadial.copy(ship.position).sub(planetCenter).normalize();
+  footHeading.set(0, 0, -1).applyQuaternion(ship.quaternion);
+  footHeading.addScaledVector(footRadial, -footHeading.dot(footRadial)).normalize();
+  footYaw = 0;
+  footPitch = 0;
+  camera.position.copy(planetCenter).addScaledVector(footRadial, planetRadius + 1.7);
+  camera.up.copy(footRadial);
+  camera.lookAt(camera.position.clone().add(footHeading));
+  exitButton.hidden = true;
+  enterButton.hidden = false;
+  landingButton.hidden = true;
+  hint.textContent = "WASD TO WALK · DRAG TO LOOK · ENTER SHIP TO FLY";
+  setStatus("ON FOOT · PLANET EXPLORATION");
+}
+
+function enterShip() {
+  if (!onFoot) return;
+  onFoot = false;
+  ship.position.copy(planetCenter).addScaledVector(footRadial, landingHeight);
+  ship.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, -1), footHeading);
+  landed = true;
+  enterButton.hidden = true;
+  exitButton.hidden = false;
+  landingButton.hidden = false;
+  hint.textContent = "WASD / ARROWS TO FLY · Q DESCEND · E ASCEND · SHIFT BOOST";
+  setStatus("BACK IN SHIP · READY FOR TAKEOFF");
+}
+
+exitButton.addEventListener("click", exitShip);
+enterButton.addEventListener("click", enterShip);
+
 function finishLanding() {
   landed = true;
   landingAssist = false;
@@ -164,6 +227,36 @@ function animate() {
   const boosting = keys.has("shift") || touch.boost;
   const ascend = keys.has("e") || touch.ascend;
   const descend = keys.has("q") || touch.descend;
+
+  if (onFoot) {
+    const yawAxis = footRadial.clone();
+    footHeading.applyAxisAngle(yawAxis, footYaw);
+    footYaw = 0;
+    const rightVector = new THREE.Vector3().crossVectors(footHeading, footRadial).normalize();
+    const move = new THREE.Vector3();
+    if (forward) move.add(footHeading);
+    if (backward) move.sub(footHeading);
+    if (right) move.add(rightVector);
+    if (left) move.sub(rightVector);
+    if (move.lengthSq() > 0) {
+      move.normalize().multiplyScalar(3.2 * dt / (planetRadius + 1.7));
+      footRadial.add(move).normalize();
+    }
+    footHeading.addScaledVector(footRadial, -footHeading.dot(footRadial)).normalize();
+    const footPosition = planetCenter.clone().addScaledVector(footRadial, planetRadius + 1.7);
+    camera.position.copy(footPosition);
+    camera.up.copy(footRadial);
+    const viewDirection = footHeading.clone().applyAxisAngle(footRadial, footYaw);
+    viewDirection.addScaledVector(footRadial, Math.sin(footPitch));
+    camera.lookAt(footPosition.clone().add(viewDirection));
+    regionLabel.textContent = "PLANET SURFACE";
+    speedLabel.textContent = move.lengthSq() > 0 ? "3" : "0";
+    planet.rotation.y += dt * 0.025;
+    atmosphere.rotation.y = planet.rotation.y;
+    stars.rotation.y += dt * 0.0015;
+    renderer.render(scene, camera);
+    return;
+  }
 
   if (landingAssist && (forward || backward || left || right || boosting || ascend || descend)) {
     landingAssist = false;
@@ -233,6 +326,7 @@ function animate() {
 
   const currentDistance = ship.position.distanceTo(planetCenter);
   updateRegion(currentDistance);
+  exitButton.hidden = !landed || onFoot;
   const desiredCamera = ship.position.clone().add(cameraOffset.clone().applyQuaternion(ship.quaternion));
   camera.position.lerp(desiredCamera, 1 - Math.exp(-4 * dt));
   camera.lookAt(ship.position.clone().add(new THREE.Vector3(0, 0, -5).applyQuaternion(ship.quaternion)));
