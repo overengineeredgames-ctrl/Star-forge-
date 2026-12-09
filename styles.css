@@ -75,3 +75,39 @@ body{background:#050914;touch-action:none}
 .menu-footer span{color:#76cfff;margin-left:5px}
 .main-menu[hidden]{display:none}
 @media(orientation:landscape) and (max-height:500px){.menu-content h1{font-size:38px}.menu-tagline{margin:7px 0 18px}.menu-button{min-height:42px}.menu-footer{margin-top:16px}}
+
+
+/* Flight touch layout: vertical thrust on the left, aim stick on the right. */
+.thrust-control{display:none}
+.right-flight-controls{display:none}
+@media(pointer:coarse),(max-width:700px){
+  .thrust-control{display:flex;position:absolute;left:18px;top:50%;transform:translateY(-50%);height:min(48vh,280px);width:54px;flex-direction:column;align-items:center;justify-content:center;gap:10px;z-index:4;pointer-events:auto}
+  .thrust-readout{display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;white-space:nowrap}
+  .thrust-readout span{color:#83a0bd;font-size:7px;font-weight:800;letter-spacing:.12em;writing-mode:vertical-rl;transform:rotate(180deg)}
+  .thrust-readout strong{color:#86dcff;font-size:12px;font-variant-numeric:tabular-nums}
+  #vertical-thrust{appearance:none;-webkit-appearance:none;writing-mode:vertical-lr;direction:rtl;width:30px;height:min(30vh,180px);margin:0;background:transparent;touch-action:none;cursor:pointer}
+  #vertical-thrust::-webkit-slider-runnable-track{width:7px;border:1px solid #45627e;border-radius:99px;background:linear-gradient(to top,#16324d,#0a1728)}
+  #vertical-thrust::-webkit-slider-thumb{-webkit-appearance:none;width:23px;height:23px;margin-left:-8px;border:2px solid #a3e7ff;border-radius:50%;background:#1b6388;box-shadow:0 0 14px #4bbcff66}
+  #vertical-thrust::-moz-range-track{width:7px;border:1px solid #45627e;border-radius:99px;background:#10243a}
+  #vertical-thrust::-moz-range-thumb{width:20px;height:20px;border:2px solid #a3e7ff;border-radius:50%;background:#1b6388}
+  .right-flight-controls{display:flex;position:absolute;right:16px;bottom:max(12px,env(safe-area-inset-bottom));z-index:4;flex-direction:column;align-items:center;gap:9px;pointer-events:none}
+  .right-flight-controls .boost{width:58px;height:42px;border:1px solid #45627e;border-radius:10px;background:#0b1a2de8;color:#83d8ff;font-size:9px;font-weight:900;letter-spacing:.08em;pointer-events:auto;touch-action:none}
+  .aim-stick{position:relative;width:112px;height:112px;border:1px solid #45627e;border-radius:50%;background:radial-gradient(circle,#17314a99 0%,#0a172dcc 72%);box-shadow:inset 0 0 22px #3c9bd522;touch-action:none;pointer-events:auto}
+  .aim-crosshair{position:absolute;left:50%;top:50%;width:42px;height:42px;border:1px dashed #5e85a3;border-radius:50%;transform:translate(-50%,-50%);opacity:.7}
+  .aim-thumb{position:absolute;left:50%;top:50%;width:38px;height:38px;border:2px solid #a3e7ff;border-radius:50%;background:#1b6388dd;box-shadow:0 0 15px #4bbcff66;transform:translate(-50%,-50%);pointer-events:none}
+  .landing-assist,.mode-button{right:18px;bottom:151px}
+  .mobile-controls{right:auto;left:14px;bottom:max(12px,env(safe-area-inset-bottom))}
+  .mobile-controls .dpad{transform:scale(.88);transform-origin:bottom left}
+  .hint{bottom:12px;max-width:38vw;white-space:normal;font-size:7px;line-height:1.5}
+}
+@media(orientation:landscape) and (max-height:700px){
+  .thrust-control{left:12px;height:45vh}
+  #vertical-thrust{height:26vh}
+  .right-flight-controls{right:14px;bottom:8px;gap:6px}
+  .aim-stick{width:92px;height:92px}
+  .aim-thumb{width:32px;height:32px}
+  .right-flight-controls .boost{width:52px;height:34px}
+  .landing-assist,.mode-button{right:14px;bottom:112px}
+  .mobile-controls{left:12px;bottom:8px}
+  .mobile-controls .dpad{transform:scale(.78);transform-origin:bottom left}
+}
