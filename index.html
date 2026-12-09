@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#050914" />
   <meta name="description" content="STARFORGE — your universe, your civilization." />
   <title>STARFORGE — Prototype</title>
-  <link rel="stylesheet" href="./styles.css?v=controls-rebuild-1" />
+  <link rel="stylesheet" href="./styles.css?v=controls-rebuild-2" />
   <script type="importmap">
     {
       "imports": {
@@ -46,19 +46,8 @@
     <div class="hint" id="hint">WASD / ARROWS TO FLY · Q DESCEND · E ASCEND · SHIFT BOOST</div>
     <div id="touch-overlay" aria-label="Mobile flight controls">
       <div class="thrust-control">
-        <div class="thrust-readout"><span>VERTICAL THRUST</span><strong id="thrust-value">0%</strong></div>
+        <div class="thrust-readout"><span>THROTTLE</span><strong id="thrust-value">0%</strong></div>
         <input id="vertical-thrust" type="range" min="0" max="100" value="0" step="1" aria-label="Vertical thrust percentage" />
-      </div>
-
-      <div class="mobile-controls" aria-label="Movement controls">
-        <div class="dpad">
-          <button data-control="forward" aria-label="Forward">▲</button>
-          <div class="dpad-middle">
-            <button data-control="left" aria-label="Turn left">◀</button>
-            <button data-control="back" aria-label="Backward">▼</button>
-            <button data-control="right" aria-label="Turn right">▶</button>
-          </div>
-        </div>
       </div>
 
       <div class="right-flight-controls" aria-label="Flight actions and aiming">
