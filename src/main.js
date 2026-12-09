@@ -279,12 +279,17 @@ const buyTab = document.querySelector("#buy-tab");
 const sellView = document.querySelector("#sell-view");
 const buyView = document.querySelector("#buy-view");
 const buyFuelButton = document.querySelector("#buy-fuel-button");
+const warpCoreProduct = document.querySelector("#warp-core-product");
+const buyWarpCoreButton = document.querySelector("#buy-warp-core-button");
+const warpCoreStatus = document.querySelector("#warp-core-status");
+const warpCostLabel = document.querySelector("#warp-cost-label");
 const buyStatus = document.querySelector("#buy-status");
 const shopFuelValue = document.querySelector("#shop-fuel-value");
 const mineButton = document.querySelector("#mine-button");
 const miningStatusLabel = document.querySelector("#mining-status");
 let collectedOre = 0;
 let credits = 100;
+let warpCorePurchased = false;
 let miningActive = false;
 let miningTarget = null;
 let previousMiningStatus = "";
@@ -295,6 +300,14 @@ const missionList = document.querySelector("#mission-list");
 const missionProgress = document.querySelector("#mission-progress");
 const visitedSystems = new Set(["SOLARA"]);
 let activeMission = null;
+function updateWarpCoreUI() {
+  warpCoreProduct.hidden = warpCorePurchased;
+  buyWarpCoreButton.disabled = credits < 150;
+  warpCoreStatus.textContent = warpCorePurchased
+    ? "INSTALLED · 5% LESS FUEL PER WARP"
+    : credits < 150 ? "NEED " + (150 - credits) + " MORE CR" : "ONE-TIME UPGRADE · PERMANENT IN THIS SAVE";
+  warpCostLabel.textContent = warpCorePurchased ? "28.5%" : "30%";
+}
 function updateMissionProgress() {
   if (!activeMission) {
     missionProgress.textContent = "NO ACTIVE MISSION";
@@ -352,11 +365,12 @@ function renderStarMap() {
         setStatus("BOARD YOUR SHIP AND LIFTOFF TO WARP");
         return;
       }
-      if (fuel < 30) {
-        setStatus("INSUFFICIENT FUEL · NEED 30%");
+      const warpFuelCost = warpCorePurchased ? 28.5 : 30;
+      if (fuel < warpFuelCost) {
+        setStatus("INSUFFICIENT FUEL · NEED " + warpFuelCost + "%");
         return;
       }
-      fuel -= 30;
+      fuel -= warpFuelCost;
       fuelValue.textContent = Math.ceil(fuel) + "%";
       fuelFill.style.width = fuel + "%";
       shopFuelValue.textContent = Math.ceil(fuel) + "%";
@@ -452,6 +466,20 @@ buyFuelButton.addEventListener("click", () => {
   shopFuelValue.textContent = "100%";
   creditValueLabel.textContent = credits.toString();
   buyStatus.textContent = "Fuel tank refilled · 50 CR spent.";
+  updateWarpCoreUI();
+});
+buyWarpCoreButton.addEventListener("click", () => {
+  if (warpCorePurchased) return;
+  if (credits < 150) {
+    warpCoreStatus.textContent = "NOT ENOUGH CREDITS · NEED 150 CR.";
+    return;
+  }
+  credits -= 150;
+  warpCorePurchased = true;
+  creditValueLabel.textContent = credits.toString();
+  updateWarpCoreUI();
+  warpCoreStatus.textContent = "UPGRADE INSTALLED · WARP FUEL COST REDUCED BY 5%.";
+  saveCurrentGame(false);
 });
 
 
@@ -1051,7 +1079,7 @@ function saveSnapshot() {
     shipQuaternion: ship.quaternion.toArray(),
     homeOrbitAngle: orbitAngle,
     distantAngles: distantSystems.map(system => system.angle),
-    fuel, credits, collectedOre,
+    fuel, credits, collectedOre, warpCorePurchased,
     visitedSystems: Array.from(visitedSystems),
     activeMission: activeMission ? { ...activeMission } : null,
     speed, surfaceVelocity, landed, onFoot, landingAssist,
@@ -1087,6 +1115,7 @@ function refreshSaveUI() {
   thrustSlider.value = String(Math.round(verticalThrust * 100));
   thrustValue.textContent = Math.round(verticalThrust * 100) + "%";
   updateSellUI();
+  updateWarpCoreUI();
   mineButton.classList.toggle("active", miningActive);
   mineButton.textContent = miningActive ? "STOP MINING" : "MINE";
   touchOverlay.classList.toggle("on-foot", onFoot);
@@ -1131,7 +1160,7 @@ function startFreshSave(slotNumber) {
   ship.quaternion.copy(defaultOrientation.ori);
   speed = 0; surfaceVelocity = 0; landed = false; onFoot = false;
   landingAssist = false; landingTarget = null; pitchTilt = 0;
-  verticalThrust = 0; fuel = 100; credits = 100; collectedOre = 0;
+  verticalThrust = 0; fuel = 100; credits = 100; collectedOre = 0; warpCorePurchased = false;
   visitedSystems.clear(); visitedSystems.add("SOLARA"); activeMission = null;
   footRadial.set(0,1,0); footHeading.set(0,0,-1); footPitch = 0; footYaw = 0;
   miningActive = false; miningTarget = null; previousMiningStatus = "";
@@ -1185,6 +1214,7 @@ function loadSave(slotNumber) {
   fuel = THREE.MathUtils.clamp(Number(snapshot.fuel)||0,0,100);
   credits = Math.max(0,Number(snapshot.credits)||0);
   collectedOre = THREE.MathUtils.clamp(Number(snapshot.collectedOre)||0,0,250);
+  warpCorePurchased = Boolean(snapshot.warpCorePurchased);
   visitedSystems.clear();
   (Array.isArray(snapshot.visitedSystems) ? snapshot.visitedSystems : ["SOLARA"]).forEach(name => { if (starSystems.some(system=>system.name===name)) visitedSystems.add(name); });
   if (!visitedSystems.size) visitedSystems.add("SOLARA");
