@@ -56,10 +56,10 @@ button:focus-visible,a:focus-visible{outline:2px solid #83d8ff;outline-offset:3p
   .hud-row{margin-top:5px}
   .hint{bottom:8px;max-width:40vw;white-space:normal;font-size:7px;line-height:1.4}
   #touch-overlay{display:block;position:fixed;inset:0;z-index:10;pointer-events:none;overflow:hidden}
-  .mobile-controls{position:absolute;left:18px;bottom:max(14px,env(safe-area-inset-bottom));pointer-events:auto}
-  .dpad{display:flex;flex-direction:column;align-items:center;gap:5px}
-  .dpad-middle{display:flex;gap:5px}
-  .dpad button{width:43px;height:43px;border:1px solid #45627e;border-radius:10px;background:#0b1a2deF;color:#eaf6ff;font-size:17px;pointer-events:auto}
+  .mobile-controls{display:none!important}
+  .dpad{display:none!important}
+  .dpad-middle{display:none!important}
+  .dpad button{display:none!important}
   .thrust-control{position:absolute;left:145px;top:50%;transform:translateY(-50%);width:62px;height:220px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:13px;pointer-events:auto}
   .thrust-readout{display:flex;flex-direction:column;align-items:center;gap:5px;white-space:nowrap}
   .thrust-readout span{color:#83a0bd;font-size:7px;font-weight:800;letter-spacing:.1em;line-height:1}
@@ -78,8 +78,8 @@ button:focus-visible,a:focus-visible{outline:2px solid #83d8ff;outline-offset:3p
   .rotate-prompt{display:none}
 }
 @media(orientation:landscape) and (max-height:700px){
-  .mobile-controls{left:14px;bottom:8px}
-  .dpad button{width:39px;height:39px}
+  .mobile-controls{display:none!important}
+  .dpad button{display:none!important}
   .thrust-control{left:135px;height:190px}
   #vertical-thrust{height:130px}
   .right-flight-controls{right:14px;bottom:8px;gap:6px}
