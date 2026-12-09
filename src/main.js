@@ -128,28 +128,13 @@ scene.add(sunlight);
 // Two distant star systems make the nearby system feel like part of a much
 // larger galaxy. Each has its own glowing star and a planet on a slow orbit.
 const distantSystems = [
-  {
-    center: new THREE.Vector3(-470, 95, -1120),
-    starColor: 0x8bdcff,
-    coronaColor: 0x398cff,
-    planetColor: 0x4d8b68,
-    starRadius: 32,
-    planetRadius: 12,
-    orbitRadius: 88,
-    orbitSpeed: 0.0018,
-    angle: 0.8
-  },
-  {
-    center: new THREE.Vector3(570, -115, -1660),
-    starColor: 0xffb4df,
-    coronaColor: 0xb45bdb,
-    planetColor: 0xb8794f,
-    starRadius: 40,
-    planetRadius: 15,
-    orbitRadius: 118,
-    orbitSpeed: 0.0012,
-    angle: 2.1
-  }
+  { center: new THREE.Vector3(-470, 95, -1120), starColor: 0x8bdcff, coronaColor: 0x398cff, planetColor: 0x4d8b68, starRadius: 32, planetRadius: 12, orbitRadius: 88, orbitSpeed: 0.0018, angle: 0.8, name: "CYGNUS REACH", planetName: "VERDANT" },
+  { center: new THREE.Vector3(570, -115, -1660), starColor: 0xffb4df, coronaColor: 0xb45bdb, planetColor: 0xb8794f, starRadius: 40, planetRadius: 15, orbitRadius: 118, orbitSpeed: 0.0012, angle: 2.1, name: "ROSE NEBULA", planetName: "EMBER" },
+  { center: new THREE.Vector3(1050, 260, -760), starColor: 0xffe28a, coronaColor: 0xff9c38, planetColor: 0x8c9eaf, starRadius: 35, planetRadius: 14, orbitRadius: 96, orbitSpeed: 0.0015, angle: 1.2, name: "GOLDEN VEIL", planetName: "CINDER" },
+  { center: new THREE.Vector3(-1180, -260, -1450), starColor: 0xa8ffcf, coronaColor: 0x36b98a, planetColor: 0x4e9c91, starRadius: 30, planetRadius: 13, orbitRadius: 82, orbitSpeed: 0.0017, angle: 2.6, name: "VERDANTIS", planetName: "MOSS" },
+  { center: new THREE.Vector3(1450, 140, -2050), starColor: 0xff9d8e, coronaColor: 0xff594d, planetColor: 0xb87966, starRadius: 38, planetRadius: 16, orbitRadius: 112, orbitSpeed: 0.0011, angle: 0.4, name: "SCARLET EXPANSE", planetName: "RUBRA" },
+  { center: new THREE.Vector3(-1580, 350, -2350), starColor: 0xc8a8ff, coronaColor: 0x8056d8, planetColor: 0x7774b8, starRadius: 34, planetRadius: 15, orbitRadius: 104, orbitSpeed: 0.0013, angle: 1.8, name: "VIOLET CROWN", planetName: "LUMA" },
+  { center: new THREE.Vector3(300, -430, -2750), starColor: 0x8edfff, coronaColor: 0x397cdb, planetColor: 0x6c9cbd, starRadius: 36, planetRadius: 17, orbitRadius: 126, orbitSpeed: 0.001, angle: 2.9, name: "FROSTLINE", planetName: "GLACIA" }
 ];
 
 for (const system of distantSystems) {
@@ -198,10 +183,6 @@ for (const system of distantSystems) {
   scene.add(system.light);
 }
 
-distantSystems[0].name = "CYGNUS REACH";
-distantSystems[0].planetName = "VERDANT";
-distantSystems[1].name = "ROSE NEBULA";
-distantSystems[1].planetName = "EMBER";
 const starSystems = [
   { name: "SOLARA", starName: "SOLARA STAR", planetName: "AURELIA", starColor: 0xffd27a, planet, center: orbitCenter, radius: planetRadius, home: true },
   ...distantSystems.map(system => ({
@@ -215,8 +196,47 @@ const starMapButton = document.querySelector("#star-map-button");
 const starMapPanel = document.querySelector("#star-map-panel");
 const starMapList = document.querySelector("#star-map-list");
 const closeStarMap = document.querySelector("#close-star-map");
+const missionList = document.querySelector("#mission-list");
+const missionProgress = document.querySelector("#mission-progress");
+const visitedSystems = new Set(["SOLARA"]);
+let activeMission = null;
+function updateMissionProgress() {
+  if (!activeMission) {
+    missionProgress.textContent = "NO ACTIVE MISSION";
+    return;
+  }
+  const required = activeMission.type === "all" ? starSystems.map(item => item.name) : [activeMission.target];
+  const completed = required.filter(name => visitedSystems.has(name)).length;
+  missionProgress.textContent = completed + " / " + required.length + " SYSTEMS VISITED";
+  if (completed === required.length && !activeMission.complete) {
+    activeMission.complete = true;
+    missionProgress.textContent += " · MISSION COMPLETE!";
+    setStatus("MISSION COMPLETE · " + activeMission.title);
+  }
+}
+function startMission(mission) {
+  activeMission = { ...mission, complete: false };
+  updateMissionProgress();
+  renderStarMap();
+}
 function renderStarMap() {
   starMapList.replaceChildren();
+  missionList.replaceChildren();
+  const allMission = document.createElement("button");
+  allMission.className = "mission-choice";
+  allMission.type = "button";
+  allMission.textContent = "VISIT ALL " + starSystems.length + " SYSTEMS";
+  allMission.addEventListener("click", () => startMission({ type: "all", title: "GALACTIC TOUR" }));
+  missionList.append(allMission);
+  starSystems.filter(system => !system.home).forEach(system => {
+    const mission = document.createElement("button");
+    mission.className = "mission-choice";
+    mission.type = "button";
+    mission.textContent = "TRAVEL TO " + system.name;
+    mission.addEventListener("click", () => startMission({ type: "single", target: system.name, title: "VISIT " + system.name }));
+    missionList.append(mission);
+  });
+  updateMissionProgress();
   starSystems.forEach((system, index) => {
     const card = document.createElement("div");
     card.className = "star-map-entry";
@@ -244,6 +264,8 @@ function renderStarMap() {
       fuel -= 30;
       fuelValue.textContent = Math.ceil(fuel) + "%";
       fuelFill.style.width = fuel + "%";
+      visitedSystems.add(system.name);
+      updateMissionProgress();
       activePlanet = system.planet;
       activePlanetRadius = system.radius;
       activeAtmosphereRadius = system.radius + (system.home ? 8.5 : 8);
