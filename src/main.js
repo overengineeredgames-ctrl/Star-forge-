@@ -8,7 +8,7 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x050914);
 scene.fog = new THREE.FogExp2(0x050914, 0.0018);
 
-const camera = new THREE.PerspectiveCamera(65, innerWidth / innerHeight, 0.1, 1800);
+const camera = new THREE.PerspectiveCamera(innerHeight > innerWidth ? 72 : 65, innerWidth / innerHeight, 0.1, 1800);
 camera.position.set(0, 5, 24);
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
@@ -138,6 +138,7 @@ function animate() {
 
 addEventListener("resize", () => {
   camera.aspect = innerWidth / innerHeight;
+  camera.fov = innerHeight > innerWidth ? 72 : 65;
   camera.updateProjectionMatrix();
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.7));
   renderer.setSize(innerWidth, innerHeight);
