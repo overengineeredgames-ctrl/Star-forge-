@@ -353,7 +353,8 @@ function animate() {
   const joystickTurn = Math.abs(aimX) > 0.025 ? -aimX : 0;
   const buttonTurn = (left ? 1 : 0) - (right ? 1 : 0);
   ship.rotation.y += (buttonTurn + joystickTurn) * 1.25 * dt;
-  // Joystick up/down pitches the nose; it never applies roll.
+  // Vertical joystick input pitches the nose without banking/rolling the vessel.
+  if (Math.abs(aimY) > 0.025) ship.rotateX(aimY * 1.5 * dt);
   // Slider is a conventional forward throttle: 0 = idle, 100 = full forward.
   if (verticalThrust > 0) {
     speed = THREE.MathUtils.damp(speed, verticalThrust * (boosting ? 32 : 18), 2.8, dt);
