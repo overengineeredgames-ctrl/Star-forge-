@@ -32,9 +32,10 @@ renderer.setSize(innerWidth, innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 mount.appendChild(renderer.domElement);
 
-const planetRadius = 15;
-const atmosphereRadius = planetRadius + 3.8;
-const landingHeight = planetRadius + 1.15;
+const planetRadius = 30;
+const playerHeight = 1.15;
+const atmosphereRadius = planetRadius + 7.6;
+const landingHeight = planetRadius + 0.8;
 const planet = new THREE.Mesh(
   new THREE.SphereGeometry(planetRadius, 64, 48),
   new THREE.MeshStandardMaterial({ color: 0x245c82, roughness: 0.92, metalness: 0.02 })
@@ -94,8 +95,9 @@ for (const side of [-1, 1]) {
   engine.position.set(side * 0.55, -0.05, 1.15);
   ship.add(engine);
 }
-ship.scale.setScalar(0.82);
-ship.position.set(0, 0, 7);
+ship.scale.setScalar(0.52);
+// Start outside the enlarged planet and keep the same general approach direction.
+ship.position.set(0, 0, 25);
 scene.add(ship);
 
 // Canonical launch attitude captured once at game startup.
@@ -146,7 +148,7 @@ mount.addEventListener("pointercancel", stopLook);
 
 const clock = new THREE.Clock();
 const velocity = new THREE.Vector3();
-const cameraOffset = new THREE.Vector3(0, 3.4, 10.5);
+const cameraOffset = new THREE.Vector3(0, 2.4, 7.2);
 const planetCenter = planet.position;
 let speed = 0;
 let surfaceVelocity = 0;
@@ -204,7 +206,7 @@ function exitShip() {
   footHeading.addScaledVector(footRadial, -footHeading.dot(footRadial)).normalize();
   footYaw = 0;
   footPitch = 0;
-  camera.position.copy(planetCenter).addScaledVector(footRadial, planetRadius + 1.7);
+  camera.position.copy(planetCenter).addScaledVector(footRadial, planetRadius + playerHeight);
   camera.up.copy(footRadial);
   camera.lookAt(camera.position.clone().add(footHeading));
   exitButton.hidden = true;
