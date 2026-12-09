@@ -228,7 +228,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #83d8ff;outline-offset:3p
 .shop-view[hidden]{display:none}
 .shop-field{display:block;margin:14px 0 6px;color:#8ca7c2;font-size:8px;font-weight:900;letter-spacing:.14em}
 .sell-controls{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.sell-controls input{width:100%;min-width:0;height:40px;padding:0 12px;border:1px solid #3b5874;border-radius:7px;background:#081625;color:#e8f5ff;font:700 14px inherit;font-variant-numeric:tabular-nums;touch-action:manipulation}
+.sell-controls input{width:100%;min-width:0;height:40px;padding:0 12px;border:1px solid #3b5874;border-radius:7px;background:#081625;color:#e8f5ff;font-family:inherit;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;touch-action:manipulation}
 .shop-action{min-height:40px;padding:8px 12px;border:1px solid #5593b7;border-radius:7px;background:linear-gradient(135deg,#155275,#0d3049);color:#d7f3ff;font-size:9px;font-weight:900;letter-spacing:.12em;touch-action:manipulation}
 .shop-action:disabled{border-color:#354454;background:#111d2a;color:#617286;opacity:.8}
 .shop-note{min-height:26px;margin-top:9px;color:#8aa5bd;font-size:8px;line-height:1.5;letter-spacing:.04em}
