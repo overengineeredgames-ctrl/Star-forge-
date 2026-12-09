@@ -302,6 +302,7 @@ const visitedSystems = new Set(["SOLARA"]);
 let activeMission = null;
 function updateWarpCoreUI() {
   warpCoreProduct.hidden = warpCorePurchased;
+  buyWarpCoreButton.hidden = warpCorePurchased;
   buyWarpCoreButton.disabled = credits < 150;
   warpCoreStatus.textContent = warpCorePurchased
     ? "INSTALLED · 5% LESS FUEL PER WARP"
@@ -428,6 +429,7 @@ function updateSellUI() {
   sellPreview.textContent = available > 0
     ? "You will receive " + (amount * 2) + " CR · " + available + " stone available."
     : "You have no stone to sell yet.";
+  updateWarpCoreUI();
 }
 function showShopTab(tab) {
   const selling = tab === "sell";
