@@ -258,3 +258,5 @@ button:focus-visible,a:focus-visible{outline:2px solid #83d8ff;outline-offset:3p
 .save-back{width:100%;margin-top:16px;border:1px solid #3a536d;background:#101d2d;color:#b9d3eb}
 .save-game-button{border-color:#47708d;color:#bdeaff}
 @media(max-width:420px){.save-selector-card{padding:22px 14px}.save-slot{padding:7px}}
+
+.warp-core-product[hidden]{display:none}
