@@ -38,3 +38,17 @@ body{background:#050914;touch-action:none}
 .rotate-prompt{display:flex;position:absolute;inset:0;z-index:5;align-items:center;justify-content:center;padding:28px;text-align:center;background:#050914ed;color:#dceeff;font-size:14px;font-weight:800;letter-spacing:.16em;line-height:1.8}
 .rotate-prompt span{display:block;margin-top:10px;color:#82a3c4;font-size:10px;font-weight:500;letter-spacing:.08em}
 }
+
+.flight-actions{display:flex;align-items:center;gap:8px}
+.vertical-controls{display:flex;flex-direction:column;gap:5px}
+.mobile-controls .vertical-controls button{width:38px;height:32px;border-radius:8px;font-size:13px}
+.landing-assist{position:absolute;right:22px;bottom:25px;z-index:3;min-width:126px;height:38px;padding:0 13px;border:1px solid #4d83a8;border-radius:7px;background:#071a2de8;color:#8bdcff;font-size:9px;font-weight:800;letter-spacing:.09em;pointer-events:auto;touch-action:manipulation}
+.landing-assist:active{background:#123454}
+@media(pointer:coarse),(max-width:700px){
+  .landing-assist{right:18px;bottom:105px;min-width:116px;height:34px;font-size:8px}
+  .flight-actions{gap:6px}
+}
+@media(orientation:landscape) and (max-height:700px){
+  .landing-assist{right:18px;bottom:75px;height:32px}
+  .mobile-controls .vertical-controls button{width:34px;height:29px}
+}
