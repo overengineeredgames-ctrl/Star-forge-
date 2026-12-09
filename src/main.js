@@ -23,7 +23,7 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x050914);
 scene.fog = new THREE.FogExp2(0x050914, 0.0018);
 
-const camera = new THREE.PerspectiveCamera(innerHeight > innerWidth ? 72 : 65, innerWidth / innerHeight, 0.1, 1800);
+const camera = new THREE.PerspectiveCamera(innerHeight > innerWidth ? 72 : 65, innerWidth / innerHeight, 0.1, 5000);
 camera.position.set(0, 2.4, 82.2);
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
@@ -88,11 +88,11 @@ const atmosphere = new THREE.Mesh(
 atmosphere.position.copy(planet.position);
 scene.add(atmosphere);
 
-const starPositions = new Float32Array(2400 * 3);
+const starPositions = new Float32Array(3600 * 3);
 for (let i = 0; i < starPositions.length; i += 3) {
-  starPositions[i] = (Math.random() - 0.5) * 900;
-  starPositions[i + 1] = (Math.random() - 0.5) * 600;
-  starPositions[i + 2] = (Math.random() - 0.5) * 900;
+  starPositions[i] = (Math.random() - 0.5) * 3200;
+  starPositions[i + 1] = (Math.random() - 0.5) * 2200;
+  starPositions[i + 2] = (Math.random() - 0.5) * 3200;
 }
 const starGeometry = new THREE.BufferGeometry();
 starGeometry.setAttribute("position", new THREE.BufferAttribute(starPositions, 3));
@@ -121,6 +121,73 @@ scene.add(sun);
 const sunlight = new THREE.PointLight(0xffc879, 2.6, 1500, 1.5);
 sunlight.position.copy(orbitCenter);
 scene.add(sunlight);
+
+// Two distant star systems make the nearby system feel like part of a much
+// larger galaxy. Each has its own glowing star and a planet on a slow orbit.
+const distantSystems = [
+  {
+    center: new THREE.Vector3(-470, 95, -1120),
+    starColor: 0x8bdcff,
+    coronaColor: 0x398cff,
+    planetColor: 0x4d8b68,
+    starRadius: 32,
+    planetRadius: 12,
+    orbitRadius: 88,
+    orbitSpeed: 0.0018,
+    angle: 0.8
+  },
+  {
+    center: new THREE.Vector3(570, -115, -1660),
+    starColor: 0xffb4df,
+    coronaColor: 0xb45bdb,
+    planetColor: 0xb8794f,
+    starRadius: 40,
+    planetRadius: 15,
+    orbitRadius: 118,
+    orbitSpeed: 0.0012,
+    angle: 2.1
+  }
+];
+
+for (const system of distantSystems) {
+  const starGroup = new THREE.Group();
+  starGroup.position.copy(system.center);
+  const core = new THREE.Mesh(
+    new THREE.SphereGeometry(system.starRadius, 32, 24),
+    new THREE.MeshBasicMaterial({ color: system.starColor })
+  );
+  const glow = new THREE.Mesh(
+    new THREE.SphereGeometry(system.starRadius * 1.38, 32, 24),
+    new THREE.MeshBasicMaterial({
+      color: system.coronaColor,
+      transparent: true,
+      opacity: 0.2,
+      side: THREE.BackSide
+    })
+  );
+  starGroup.add(core, glow);
+  scene.add(starGroup);
+
+  const planetMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(system.planetRadius, 32, 24),
+    new THREE.MeshStandardMaterial({
+      color: system.planetColor,
+      roughness: 0.95,
+      metalness: 0.02
+    })
+  );
+  planetMesh.position.set(
+    Math.sin(system.angle) * system.orbitRadius,
+    0,
+    Math.cos(system.angle) * system.orbitRadius
+  );
+  starGroup.add(planetMesh);
+  system.starGroup = starGroup;
+  system.planetMesh = planetMesh;
+  system.light = new THREE.PointLight(system.starColor, 1.5, 700, 1.8);
+  system.light.position.copy(system.center);
+  scene.add(system.light);
+}
 
 const ship = new THREE.Group();
 const hull = new THREE.Mesh(
@@ -392,6 +459,17 @@ function animate() {
   if (!gameStarted) {
     renderer.render(scene, camera);
     return;
+  }
+
+  // Slowly animate the planets in the two distant star systems.
+  for (const system of distantSystems) {
+    system.angle += system.orbitSpeed * dt;
+    system.planetMesh.position.set(
+      Math.sin(system.angle) * system.orbitRadius,
+      0,
+      Math.cos(system.angle) * system.orbitRadius
+    );
+    system.planetMesh.rotation.y += dt * 0.02;
   }
 
   // Advance the planet around the sun and carry the ship with the moving
