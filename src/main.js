@@ -37,13 +37,14 @@ const playerHeight = 1.15;
 let activePlanetRadius = planetRadius;
 let activeAtmosphereRadius = planetRadius + 8.5;
 let activeLandingHeight = planetRadius + 0.8;
-let activePlanet = planet;
+let activePlanet;
 const planet = new THREE.Mesh(
   new THREE.SphereGeometry(planetRadius, 80, 64),
   new THREE.MeshStandardMaterial({ color: 0x245c82, roughness: 0.96, metalness: 0.01 })
 );
 planet.position.set(-3, -2, -18);
 scene.add(planet);
+activePlanet = planet;
 
 // The planet follows a wide, slow orbit around a nearby visible sun.
 // Keep the starting point exactly where it already was so the current spawn
