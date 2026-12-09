@@ -193,6 +193,17 @@ const starSystems = [
 ];
 
 const starMapButton = document.querySelector("#star-map-button");
+const inventoryButton = document.querySelector("#inventory-button");
+const inventoryPanel = document.querySelector("#inventory-panel");
+const closeInventory = document.querySelector("#close-inventory");
+const inventoryOreLabel = document.querySelector("#inventory-ore");
+const inventoryCapacityLabel = document.querySelector("#inventory-capacity");
+const mineButton = document.querySelector("#mine-button");
+const miningStatusLabel = document.querySelector("#mining-status");
+let collectedOre = 0;
+let miningActive = false;
+let miningTarget = null;
+let previousMiningStatus = "";
 const starMapPanel = document.querySelector("#star-map-panel");
 const starMapList = document.querySelector("#star-map-list");
 const closeStarMap = document.querySelector("#close-star-map");
@@ -296,6 +307,11 @@ starMapButton.addEventListener("click", () => {
   starMapPanel.hidden = !starMapPanel.hidden;
 });
 closeStarMap.addEventListener("click", () => { starMapPanel.hidden = true; });
+inventoryButton.addEventListener("click", () => {
+  inventoryPanel.hidden = !inventoryPanel.hidden;
+  if (!inventoryPanel.hidden) starMapPanel.hidden = true;
+});
+closeInventory.addEventListener("click", () => { inventoryPanel.hidden = true; });
 
 const ship = new THREE.Group();
 const hull = new THREE.Mesh(
@@ -333,6 +349,26 @@ scene.add(ship);
 
 // Canonical launch attitude captured once at game startup.
 const defaultOrientation = { ori: ship.quaternion.clone() };
+
+const laserGeometry = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+const miningLaser = new THREE.Line(laserGeometry, new THREE.LineBasicMaterial({
+  color: 0x73e7ff, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending
+}));
+miningLaser.visible = false;
+miningLaser.frustumCulled = false;
+scene.add(miningLaser);
+const laserStart = new THREE.Vector3();
+const laserEnd = new THREE.Vector3();
+mineButton.addEventListener("click", () => {
+  miningActive = !miningActive;
+  mineButton.classList.toggle("active", miningActive);
+  mineButton.textContent = miningActive ? "STOP MINING" : "MINE";
+  miningStatusLabel.textContent = miningActive ? "SCANNING FOR METEORS…" : "METEOR SCANNER · READY";
+  if (!miningActive) {
+    miningTarget = null;
+    miningLaser.visible = false;
+  }
+});
 
 const keys = new Set();
 const touch = { forward: false, back: false, left: false, right: false, boost: false, ascend: false, descend: false };
@@ -577,6 +613,22 @@ function animate() {
   const previousActivePlanetCenter = new THREE.Vector3();
   activePlanet.getWorldPosition(previousActivePlanetCenter);
 
+  // Drift meteors along the winding inter-system routes.
+  for (const meteor of meteors) {
+    if (meteor.respawn > 0) {
+      meteor.respawn -= dt;
+      if (meteor.respawn <= 0) {
+        meteor.amount = meteor.maxAmount;
+        meteor.mesh.visible = true;
+      }
+      continue;
+    }
+    meteor.phase = (meteor.phase + dt * 0.006) % 1;
+    meteor.mesh.position.copy(meteor.route.getPoint(meteor.phase));
+    meteor.mesh.rotation.x += meteor.spin * dt;
+    meteor.mesh.rotation.y += meteor.spin * 0.7 * dt;
+  }
+
   // Slowly animate the planets in the two distant star systems.
   for (const system of distantSystems) {
     system.angle += system.orbitSpeed * dt;
@@ -769,6 +821,50 @@ function animate() {
 
   const currentDistance = ship.position.distanceTo(planetCenter);
   updateRegion(currentDistance);
+
+  // Mining automatically locks the nearest intact meteor when it enters range.
+  miningLaser.visible = false;
+  miningTarget = null;
+  if (miningActive && !landed && !onFoot) {
+    let nearestDistance = 58;
+    for (const meteor of meteors) {
+      if (!meteor.mesh.visible || meteor.amount <= 0) continue;
+      const distanceToMeteor = ship.position.distanceTo(meteor.mesh.position);
+      if (distanceToMeteor < nearestDistance) {
+        nearestDistance = distanceToMeteor;
+        miningTarget = meteor;
+      }
+    }
+    if (miningTarget) {
+      laserStart.set(0, 0, -1.05).applyQuaternion(ship.quaternion).add(ship.position);
+      laserEnd.copy(miningTarget.mesh.position);
+      laserGeometry.setFromPoints([laserStart, laserEnd]);
+      miningLaser.visible = true;
+      const extracted = Math.min(miningTarget.amount, dt * 0.72);
+      miningTarget.amount -= extracted;
+      collectedOre = Math.min(250, collectedOre + extracted);
+      inventoryOreLabel.textContent = collectedOre.toFixed(1);
+      inventoryCapacityLabel.textContent = collectedOre.toFixed(1) + " / 250";
+      miningStatusLabel.textContent = "MINING · " + Math.ceil(miningTarget.amount) + " ORE LEFT";
+      if (miningTarget.amount <= 0.01) {
+        miningTarget.amount = 0;
+        miningTarget.mesh.visible = false;
+        miningTarget.respawn = 24;
+        miningStatusLabel.textContent = "METEOR DEPLETED · SCANNING";
+        miningTarget = null;
+      }
+      previousMiningStatus = "target";
+    } else {
+      miningStatusLabel.textContent = "NO METEOR IN RANGE · FLY CLOSER";
+      if (previousMiningStatus !== "empty") setStatus("NO METEOR IN MINING RANGE");
+      previousMiningStatus = "empty";
+    }
+  } else if (!miningActive) {
+    miningStatusLabel.textContent = "METEOR SCANNER · READY";
+    previousMiningStatus = "";
+  } else {
+    miningStatusLabel.textContent = "MINING UNAVAILABLE · BOARD SHIP";
+  }
   exitButton.hidden = !landed || onFoot;
   const desiredCamera = ship.position.clone().add(cameraOffset.clone().applyQuaternion(ship.quaternion));
   camera.position.lerp(desiredCamera, 1 - Math.exp(-4 * dt));
