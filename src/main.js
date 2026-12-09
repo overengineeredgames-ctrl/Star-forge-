@@ -150,6 +150,15 @@ function updateRegion(distance) {
   regionLabel.textContent = landed ? "PLANET SURFACE" : distance < atmosphereRadius ? "PLANETARY ATMOSPHERE" : "ORBITAL SPACE";
 }
 
+function orientShip(forward, up) {
+  const shipForward = forward.clone().normalize();
+  const shipUp = up.clone().normalize();
+  const shipRight = new THREE.Vector3().crossVectors(shipForward, shipUp).normalize();
+  shipUp.crossVectors(shipRight, shipForward).normalize();
+  const basis = new THREE.Matrix4().makeBasis(shipRight, shipUp, shipForward.negate());
+  ship.quaternion.setFromRotationMatrix(basis);
+}
+
 landingButton.addEventListener("click", () => {
   if (landingAssist) {
     landingAssist = false;
@@ -194,7 +203,8 @@ function enterShip() {
   if (!onFoot) return;
   onFoot = false;
   ship.position.copy(planetCenter).addScaledVector(footRadial, landingHeight);
-  ship.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, -1), footHeading);
+  orientShip(footHeading, footRadial);
+  ship.rotation.z = 0;
   landed = true;
   enterButton.hidden = true;
   exitButton.hidden = false;
@@ -286,6 +296,10 @@ function animate() {
     }
   } else {
     if (landed && ascend) {
+      const takeoffForward = new THREE.Vector3(0, 0, -1).applyQuaternion(ship.quaternion);
+      takeoffForward.addScaledVector(radial, -takeoffForward.dot(radial)).normalize();
+      orientShip(takeoffForward, radial);
+      ship.rotation.z = 0;
       landed = false;
       surfaceVelocity = 8;
       landingButton.textContent = "LANDING ASSIST";
