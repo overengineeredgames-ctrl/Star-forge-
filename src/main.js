@@ -1,0 +1,148 @@
+import * as THREE from "three";
+
+const mount = document.querySelector("#scene");
+const speedLabel = document.querySelector("#speed");
+const loading = document.querySelector("#loading");
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x050914);
+scene.fog = new THREE.FogExp2(0x050914, 0.0018);
+
+const camera = new THREE.PerspectiveCamera(65, innerWidth / innerHeight, 0.1, 1800);
+camera.position.set(0, 5, 24);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.7));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+mount.appendChild(renderer.domElement);
+
+// A procedural-looking starter planet.
+const planet = new THREE.Mesh(
+  new THREE.SphereGeometry(9, 64, 48),
+  new THREE.MeshStandardMaterial({ color: 0x245c82, roughness: 0.92, metalness: 0.02 })
+);
+planet.position.set(-3, -2, -18);
+scene.add(planet);
+
+const atmosphere = new THREE.Mesh(
+  new THREE.SphereGeometry(9.35, 48, 32),
+  new THREE.MeshBasicMaterial({ color: 0x4caeff, transparent: true, opacity: 0.10, side: THREE.BackSide })
+);
+atmosphere.position.copy(planet.position);
+scene.add(atmosphere);
+
+// Soft clouds of stars around the starting area.
+const starPositions = new Float32Array(2400 * 3);
+for (let i = 0; i < starPositions.length; i += 3) {
+  starPositions[i] = (Math.random() - 0.5) * 900;
+  starPositions[i + 1] = (Math.random() - 0.5) * 600;
+  starPositions[i + 2] = (Math.random() - 0.5) * 900;
+}
+const starGeometry = new THREE.BufferGeometry();
+starGeometry.setAttribute("position", new THREE.BufferAttribute(starPositions, 3));
+const stars = new THREE.Points(starGeometry, new THREE.PointsMaterial({ color: 0xb8d8ff, size: 0.85, sizeAttenuation: true }));
+scene.add(stars);
+
+scene.add(new THREE.HemisphereLight(0x9acbff, 0x101525, 1.15));
+const sun = new THREE.DirectionalLight(0xffe2bd, 2.4);
+sun.position.set(18, 12, 15);
+scene.add(sun);
+
+// Simple custom scout ship built from basic geometry.
+const ship = new THREE.Group();
+const hull = new THREE.Mesh(
+  new THREE.ConeGeometry(0.72, 3.3, 5),
+  new THREE.MeshStandardMaterial({ color: 0xdce9f4, metalness: 0.72, roughness: 0.3 })
+);
+hull.rotation.x = -Math.PI / 2;
+ship.add(hull);
+
+const cockpit = new THREE.Mesh(
+  new THREE.SphereGeometry(0.38, 16, 12),
+  new THREE.MeshStandardMaterial({ color: 0x42bfff, metalness: 0.35, roughness: 0.16, emissive: 0x06365c })
+);
+cockpit.position.set(0, 0.27, -0.25);
+ship.add(cockpit);
+
+const wingMaterial = new THREE.MeshStandardMaterial({ color: 0x718ba5, metalness: 0.65, roughness: 0.38 });
+for (const side of [-1, 1]) {
+  const wing = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.12, 0.85), wingMaterial);
+  wing.position.set(side * 0.9, -0.05, 0.25);
+  wing.rotation.y = side * -0.12;
+  ship.add(wing);
+  const engine = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.18, 0.24, 0.55, 12),
+    new THREE.MeshStandardMaterial({ color: 0x263b55, metalness: 0.7, roughness: 0.3, emissive: 0x073a65 })
+  );
+  engine.rotation.x = Math.PI / 2;
+  engine.position.set(side * 0.55, -0.05, 1.15);
+  ship.add(engine);
+}
+ship.position.set(0, 0, 7);
+scene.add(ship);
+
+const keys = new Set();
+const touch = { forward: false, back: false, left: false, right: false, boost: false };
+addEventListener("keydown", event => {
+  keys.add(event.key.toLowerCase());
+  if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(event.key.toLowerCase())) event.preventDefault();
+}, { passive: false });
+addEventListener("keyup", event => keys.delete(event.key.toLowerCase()));
+
+document.querySelectorAll("[data-control]").forEach(button => {
+  const name = button.dataset.control;
+  const set = value => { touch[name] = value; };
+  button.addEventListener("pointerdown", event => { event.preventDefault(); button.setPointerCapture(event.pointerId); set(true); });
+  button.addEventListener("pointerup", () => set(false));
+  button.addEventListener("pointercancel", () => set(false));
+  button.addEventListener("lostpointercapture", () => set(false));
+});
+
+const clock = new THREE.Clock();
+const velocity = new THREE.Vector3();
+const cameraOffset = new THREE.Vector3(0, 3.4, 10.5);
+let speed = 0;
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.04);
+  const forward = keys.has("w") || keys.has("arrowup") || touch.forward;
+  const backward = keys.has("s") || keys.has("arrowdown") || touch.back;
+  const left = keys.has("a") || keys.has("arrowleft") || touch.left;
+  const right = keys.has("d") || keys.has("arrowright") || touch.right;
+  const boosting = keys.has("shift") || touch.boost;
+
+  if (left) ship.rotation.y += 1.25 * dt;
+  if (right) ship.rotation.y -= 1.25 * dt;
+  if (forward) speed = Math.min(speed + (boosting ? 15 : 7) * dt, boosting ? 32 : 18);
+  else if (backward) speed = Math.max(speed - 12 * dt, -5);
+  else speed = THREE.MathUtils.damp(speed, 0, 0.22, dt);
+
+  const direction = new THREE.Vector3(0, 0, -1).applyQuaternion(ship.quaternion);
+  velocity.copy(direction).multiplyScalar(speed);
+  ship.position.addScaledVector(velocity, dt);
+  ship.rotation.z = THREE.MathUtils.damp(ship.rotation.z, left ? 0.22 : right ? -0.22 : 0, 5, dt);
+
+  const desiredCamera = ship.position.clone().add(cameraOffset.clone().applyQuaternion(ship.quaternion));
+  camera.position.lerp(desiredCamera, 1 - Math.exp(-4 * dt));
+  camera.lookAt(ship.position.clone().add(direction.clone().multiplyScalar(5)));
+
+  planet.rotation.y += dt * 0.025;
+  atmosphere.rotation.y = planet.rotation.y;
+  stars.rotation.y += dt * 0.0015;
+  speedLabel.textContent = Math.round(Math.abs(speed) * 12).toString();
+
+  renderer.render(scene, camera);
+}
+
+addEventListener("resize", () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.7));
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+animate();
+loading.classList.add("hidden");
+setTimeout(() => loading.remove(), 600);
