@@ -9,6 +9,15 @@ const landingButton = document.querySelector("#landing-assist");
 const exitButton = document.querySelector("#exit-ship");
 const enterButton = document.querySelector("#enter-ship");
 const hint = document.querySelector("#hint");
+const mainMenu = document.querySelector("#main-menu");
+const singlePlayerButton = document.querySelector("#single-player");
+let gameStarted = false;
+
+singlePlayerButton.addEventListener("click", () => {
+  gameStarted = true;
+  mainMenu.hidden = true;
+});
+
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x050914);
@@ -230,6 +239,10 @@ function finishLanding() {
 function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.04);
+  if (!gameStarted) {
+    renderer.render(scene, camera);
+    return;
+  }
   const forward = keys.has("w") || keys.has("arrowup") || touch.forward;
   const backward = keys.has("s") || keys.has("arrowdown") || touch.back;
   const left = keys.has("a") || keys.has("arrowleft") || touch.left;
