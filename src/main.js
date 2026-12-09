@@ -217,6 +217,8 @@ function exitShip() {
 function enterShip() {
   if (!onFoot) return;
   onFoot = false;
+  // Restore the flight camera's world-up reference after first-person surface viewing.
+  camera.up.set(0, 1, 0);
   ship.position.copy(planetCenter).addScaledVector(footRadial, landingHeight);
   orientShip(footHeading, footRadial);
   landed = true;
@@ -323,6 +325,7 @@ function animate() {
       // Every launch returns to the startup-defined default.ori attitude.
       ship.quaternion.copy(defaultOrientation.ori);
       ship.rotation.z = 0;
+      camera.up.set(0, 1, 0);
       landed = false;
       surfaceVelocity = 8;
       landingButton.textContent = "LANDING ASSIST";
