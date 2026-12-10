@@ -688,6 +688,75 @@ const weaponStart = new THREE.Vector3();
 const weaponEnd = new THREE.Vector3();
 let weaponFlashTime = 0;
 let weaponCooldown = 0;
+
+// Hostile patrol drones circle the player's ship. Each takes three laser hits.
+const enemyDrones = [];
+const droneBodyMaterial = new THREE.MeshStandardMaterial({ color: 0x26364c, metalness: 0.78, roughness: 0.28 });
+const droneEyeMaterial = new THREE.MeshStandardMaterial({ color: 0xff315e, emissive: 0x9b082b, emissiveIntensity: 1.8, metalness: 0.2, roughness: 0.25 });
+const droneRingMaterial = new THREE.MeshStandardMaterial({ color: 0x718da8, metalness: 0.8, roughness: 0.25 });
+function createEnemyDrone(index) {
+  const mesh = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.82, 18, 14), droneBodyMaterial);
+  const eye = new THREE.Mesh(new THREE.SphereGeometry(0.3, 16, 12), droneEyeMaterial);
+  eye.position.set(0, 0, -0.72);
+  const crossA = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.16, 0.34), droneBodyMaterial);
+  const crossB = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.16, 3.0), droneBodyMaterial);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(1.28, 0.075, 8, 24), droneRingMaterial);
+  ring.rotation.x = Math.PI / 2;
+  mesh.add(body, eye, crossA, crossB, ring);
+  mesh.position.copy(ship.position).add(new THREE.Vector3((index - 1) * 18, index % 2 ? 13 : -10, -48 - index * 13));
+  scene.add(mesh);
+  const drone = { mesh, hp: 3, phase: index * 2.1, index, respawn: 0 };
+  enemyDrones.push(drone);
+  return drone;
+}
+for (let i = 0; i < 3; i++) createEnemyDrone(i);
+
+function updateEnemyDrones(dt) {
+  for (const drone of enemyDrones) {
+    if (!drone.mesh.visible) {
+      drone.respawn -= dt;
+      if (drone.respawn <= 0) {
+        drone.hp = 3;
+        drone.mesh.visible = true;
+        drone.phase += 1.7;
+      } else continue;
+    }
+    drone.phase += dt * (0.42 + drone.index * 0.07);
+    const desired = new THREE.Vector3(
+      Math.cos(drone.phase) * (23 + drone.index * 3),
+      Math.sin(drone.phase * 1.6) * 8,
+      Math.sin(drone.phase) * (23 + drone.index * 3)
+    ).add(ship.position);
+    drone.mesh.position.lerp(desired, 1 - Math.exp(-2.1 * dt));
+    drone.mesh.lookAt(ship.position);
+    drone.mesh.rotation.z += dt * (0.7 + drone.index * 0.15);
+  }
+}
+function checkDroneLaserHit() {
+  const ray = weaponEnd.clone().sub(weaponStart);
+  const rayLengthSq = ray.lengthSq();
+  for (const drone of enemyDrones) {
+    if (!drone.mesh.visible) continue;
+    const t = THREE.MathUtils.clamp(drone.mesh.position.clone().sub(weaponStart).dot(ray) / rayLengthSq, 0, 1);
+    const closest = weaponStart.clone().addScaledVector(ray, t);
+    if (closest.distanceTo(drone.mesh.position) > 2.0) continue;
+    drone.hp -= 1;
+    if (drone.hp <= 0) {
+      drone.mesh.visible = false;
+      drone.respawn = 18;
+      credits += 25;
+      updateSellUI();
+      setStatus("HOSTILE DRONE DESTROYED · +25 CR");
+      weaponStatusLabel.textContent = "DRONE DESTROYED · +25 CR";
+      saveCurrentGame(false);
+    } else {
+      weaponStatusLabel.textContent = "DRONE HIT · " + drone.hp + " HULL LEFT";
+    }
+    return true;
+  }
+  return false;
+}
 weaponButton.addEventListener("click", () => {
   if (!laserPurchased || weaponCooldown > 0) return;
   if (!gameStarted || landed || onFoot) {
@@ -701,7 +770,7 @@ weaponButton.addEventListener("click", () => {
   weaponLaser.visible = true;
   weaponFlashTime = 0.16;
   weaponCooldown = 0.42;
-  weaponStatusLabel.textContent = "LASER FIRED";
+  if (!checkDroneLaserHit()) weaponStatusLabel.textContent = "LASER FIRED";
 });
 mineButton.addEventListener("click", () => {
   miningActive = !miningActive;
@@ -1171,6 +1240,8 @@ function animate() {
       }
     }
   }
+
+  updateEnemyDrones(dt);
 
   const currentDistance = ship.position.distanceTo(planetCenter);
   updateRegion(currentDistance);
