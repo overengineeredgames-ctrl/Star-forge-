@@ -6,7 +6,8 @@
   <meta name="theme-color" content="#050914" />
   <meta name="description" content="STARFORGE — your universe, your civilization." />
   <title>STARFORGE — Version 0.7</title>
-  <link rel="stylesheet" href="./styles.css?v=mobile-fit-0.7-1" />
+  <link rel="icon" type="image/svg+xml" href="./assets/starforge-icon.svg" />
+  <link rel="stylesheet" href="./styles.css?v=star-logo-0.7-1" />
   <script type="importmap">
     {
       "imports": {
@@ -20,7 +21,7 @@
     <section class="main-menu" id="main-menu" aria-label="Main menu">
       <div class="menu-content">
         <div class="menu-eyebrow">A SHARED UNIVERSE AWAITS</div>
-        <h1>STAR<span>FORGE</span></h1>
+        <div class="menu-brand"><img src="./assets/starforge-icon.svg" alt="" class="brand-star menu-star" /><h1>STAR<span>FORGE</span></h1></div>
         <p class="menu-tagline">Your universe. Your civilization.</p>
         <div class="menu-buttons">
           <button class="menu-button primary" id="single-player">SINGLE PLAYER</button>
@@ -42,8 +43,8 @@
     <div id="scene" aria-label="STARFORGE 3D space flight prototype"></div>
     <header class="topbar">
       <div class="topbar-left">
-        <a class="wordmark" href="./" aria-label="STARFORGE home">STAR<span>FORGE</span></a>
-        <button id="star-map-button" class="star-map-button" type="button" aria-label="Open star map"><span>✦</span> MAP</button>
+        <a class="wordmark" href="./" aria-label="STARFORGE home"><img src="./assets/starforge-icon.svg" alt="" class="brand-star topbar-star" />STAR<span>FORGE</span></a>
+        <button id="star-map-button" class="star-map-button" type="button" aria-label="Open star map"><img src="./assets/starforge-icon.svg" alt="" class="map-star-icon" /> MAP</button>
         <button id="inventory-button" class="inventory-button" type="button" aria-label="Open galactic shop"><span>🏪</span> SHOP</button>
         <button id="save-game-button" class="inventory-button save-game-button" type="button">SAVE</button>
       </div>
