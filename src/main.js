@@ -1513,7 +1513,7 @@ function startFreshSave(slotNumber) {
 }
 function loadSave(slotNumber) {
   const snapshot = readSaveSlots()[String(slotNumber)];
-  if (!snapshot || snapshot.version !== 1) return false;
+  if (!snapshot || ![1, 2].includes(snapshot.version)) return false;
   activeSaveSlot = slotNumber;
   saveGameButton.textContent = "SAVE " + slotNumber;
   const systemIndex = Math.max(0,Math.min(starSystems.length-1,Number(snapshot.activeSystemIndex)||0));
@@ -1557,6 +1557,35 @@ function loadSave(slotNumber) {
   onFoot = Boolean(snapshot.onFoot);
   landingAssist = Boolean(snapshot.landingAssist);
   landingTarget = Array.isArray(snapshot.landingTarget) && snapshot.landingTarget.length===3 ? new THREE.Vector3().fromArray(snapshot.landingTarget) : null;
+  if (snapshot.version === 1) {
+    // Migrate positions from the previous 1x planetary layout.
+    let oldPlanetCenter;
+    let oldOrbitRadius;
+    if (systemIndex === 0) {
+      oldOrbitRadius = originalOrbitOffset.length();
+      oldPlanetCenter = originalOrbitCenter.clone().add(new THREE.Vector3(
+        Math.sin(orbitAngle) * oldOrbitRadius, 0, Math.cos(orbitAngle) * oldOrbitRadius
+      ));
+    } else {
+      const oldSystem = distantSystems[systemIndex - 1];
+      oldOrbitRadius = oldSystem.orbitRadius / PLANET_SCALE;
+      oldPlanetCenter = oldSystem.center.clone().divideScalar(PLANET_SCALE).add(new THREE.Vector3(
+        Math.sin(oldSystem.angle) * oldOrbitRadius, 0, Math.cos(oldSystem.angle) * oldOrbitRadius
+      ));
+    }
+    const oldDistance = ship.position.distanceTo(oldPlanetCenter);
+    const direction = ship.position.clone().sub(oldPlanetCenter);
+    if (direction.lengthSq() < 0.001) direction.set(0, 0, 1);
+    direction.normalize();
+    const newDistance = snapshot.landed || snapshot.onFoot
+      ? activeSurfaceRadius(direction) + 0.8
+      : activePlanetRadius + Math.max(48, oldDistance - oldOrbitRadius);
+    ship.position.copy(planetCenter).addScaledVector(direction, newDistance);
+    if (landingTarget) {
+      const targetDirection = landingTarget.clone().sub(oldPlanetCenter).normalize();
+      landingTarget.copy(planetCenter).addScaledVector(targetDirection, activeSurfaceRadius(targetDirection) + 0.8);
+    }
+  }
   pitchTilt = Number(snapshot.pitchTilt)||0;
   verticalThrust = THREE.MathUtils.clamp(Number(snapshot.verticalThrust)||0,0,1);
   if (Array.isArray(snapshot.footRadial) && snapshot.footRadial.length===3) footRadial.fromArray(snapshot.footRadial).normalize();
