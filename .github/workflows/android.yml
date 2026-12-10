@@ -40,6 +40,9 @@ jobs:
           cp -R src www/src
       - name: Generate Android project
         run: npx cap add android
+      - name: Force landscape orientation
+        run: |
+          sed -i 's/android:name=".MainActivity"/android:name=".MainActivity" android:screenOrientation="landscape"/' android/app/src/main/AndroidManifest.xml
       - name: Set Android version
         run: |
           sed -i 's/versionName "1.0"/versionName "0.7"/' android/app/build.gradle
