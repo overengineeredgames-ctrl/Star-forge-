@@ -29,9 +29,9 @@ saveSelectorBack.addEventListener("click", () => {
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x050914);
-scene.fog = new THREE.FogExp2(0x050914, 0.00035);
+scene.fog = new THREE.FogExp2(0x050914, 0.00005);
 
-const camera = new THREE.PerspectiveCamera(innerHeight > innerWidth ? 72 : 65, innerWidth / innerHeight, 0.1, 5000);
+const camera = new THREE.PerspectiveCamera(innerHeight > innerWidth ? 72 : 65, innerWidth / innerHeight, 0.1, 40000);
 camera.position.set(0, 2.4, 82.2);
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
@@ -40,7 +40,8 @@ renderer.setSize(innerWidth, innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 mount.appendChild(renderer.domElement);
 
-const planetRadius = 62;
+const PLANET_SCALE = 7;
+const planetRadius = 62 * PLANET_SCALE;
 const playerHeight = 1.25;
 let activePlanetRadius = planetRadius;
 let activeAtmosphereRadius = planetRadius + 8.5;
@@ -57,8 +58,10 @@ activePlanet = planet;
 // The planet follows a wide, slow orbit around a nearby visible sun.
 // Keep the starting point exactly where it already was so the current spawn
 // and landing approach remain familiar.
-const orbitCenter = new THREE.Vector3(-155, -2, -145);
-const orbitOffset = planet.position.clone().sub(orbitCenter);
+const originalOrbitCenter = new THREE.Vector3(-155, -2, -145);
+const originalOrbitOffset = planet.position.clone().sub(originalOrbitCenter);
+const orbitOffset = originalOrbitOffset.clone().multiplyScalar(PLANET_SCALE);
+const orbitCenter = planet.position.clone().sub(orbitOffset);
 const orbitRadius = Math.hypot(orbitOffset.x, orbitOffset.z);
 let orbitAngle = Math.atan2(orbitOffset.x, orbitOffset.z);
 const orbitSpeed = 0.0035; // radians per second — a deliberately slow orbit
@@ -101,8 +104,8 @@ scene.add(atmosphere);
 
 const starPositions = new Float32Array(3600 * 3);
 for (let i = 0; i < starPositions.length; i += 3) {
-  starPositions[i] = (Math.random() - 0.5) * 3200;
-  starPositions[i + 1] = (Math.random() - 0.5) * 2200;
+  starPositions[i] = (Math.random() - 0.5) * 22400;
+  starPositions[i + 1] = (Math.random() - 0.5) * 15400;
   starPositions[i + 2] = (Math.random() - 0.5) * 3200;
 }
 const starGeometry = new THREE.BufferGeometry();
@@ -114,12 +117,12 @@ scene.add(stars);
 const sunVisual = new THREE.Group();
 sunVisual.position.copy(orbitCenter);
 const sunCore = new THREE.Mesh(
-  new THREE.SphereGeometry(58, 48, 32),
+  new THREE.SphereGeometry(58 * PLANET_SCALE, 48, 32),
   new THREE.MeshBasicMaterial({ color: 0xffd27a })
 );
 sunVisual.add(sunCore);
 const sunCorona = new THREE.Mesh(
-  new THREE.SphereGeometry(76, 48, 32),
+  new THREE.SphereGeometry(76 * PLANET_SCALE, 48, 32),
   new THREE.MeshBasicMaterial({ color: 0xffa43d, transparent: true, opacity: 0.16, side: THREE.BackSide })
 );
 sunVisual.add(sunCorona);
@@ -129,7 +132,7 @@ scene.add(new THREE.HemisphereLight(0x9acbff, 0x101525, 0.9));
 const sun = new THREE.DirectionalLight(0xffe2bd, 2.8);
 sun.position.copy(orbitCenter);
 scene.add(sun);
-const sunlight = new THREE.PointLight(0xffc879, 2.6, 1500, 1.5);
+const sunlight = new THREE.PointLight(0xffc879, 2.6, 10500, 1.5);
 sunlight.position.copy(orbitCenter);
 scene.add(sunlight);
 
@@ -144,6 +147,13 @@ const distantSystems = [
   { center: new THREE.Vector3(-1580, 350, -2350), starColor: 0xc8a8ff, coronaColor: 0x8056d8, planetColor: 0x7774b8, starRadius: 34, planetRadius: 24, orbitRadius: 104, orbitSpeed: 0.0013, angle: 1.8, name: "VIOLET CROWN", planetName: "LUMA" },
   { center: new THREE.Vector3(300, -430, -2750), starColor: 0x8edfff, coronaColor: 0x397cdb, planetColor: 0x6c9cbd, starRadius: 36, planetRadius: 27, orbitRadius: 126, orbitSpeed: 0.001, angle: 2.9, name: "FROSTLINE", planetName: "GLACIA" }
 ];
+
+for (const system of distantSystems) {
+  system.center.multiplyScalar(PLANET_SCALE);
+  system.starRadius *= PLANET_SCALE;
+  system.planetRadius *= PLANET_SCALE;
+  system.orbitRadius *= PLANET_SCALE;
+}
 
 for (const system of distantSystems) {
   const starGroup = new THREE.Group();
@@ -186,7 +196,7 @@ for (const system of distantSystems) {
   system.starGroup = starGroup;
   system.planetMesh = planetMesh;
   system.planetAtmosphere = planetAtmosphere;
-  system.light = new THREE.PointLight(system.starColor, 1.5, 700, 1.8);
+  system.light = new THREE.PointLight(system.starColor, 1.5, 4900, 1.8);
   system.light.position.copy(system.center);
   scene.add(system.light);
 }
@@ -210,7 +220,7 @@ function terrainOffsetAt(name, direction, radius) {
   const ridges = Math.sin((x + z) * 15.5 + phase) * Math.cos((y - z) * 12.8 - phase);
   const detail = Math.sin(x * 29 + y * 23 + z * 27 + phase) * 0.18;
   const scale = name === "GLACIA" ? 4.6 : name === "EMBER" || name === "CINDER" ? 4.0 : name === "RUBRA" ? 3.5 : name === "LUMA" ? 2.8 : 3.2;
-  return (broad * 0.62 + ridges * 0.25 + detail) * scale;
+  return (broad * 0.62 + ridges * 0.25 + detail) * scale * (radius / 62);
 }
 function deformPlanetSurface(planetMesh, radius, name) {
   const geometry = planetMesh.geometry;
@@ -1382,7 +1392,7 @@ function writeSaveSlots(slots) {
 }
 function saveSnapshot() {
   return {
-    version: 1,
+    version: 2,
     savedAt: Date.now(),
     activeSystemIndex: Math.max(0, starSystems.findIndex(system => system.planet === activePlanet)),
     shipPosition: ship.position.toArray(),
@@ -1471,7 +1481,7 @@ function startFreshSave(slotNumber) {
     system.planetMesh.position.set(Math.sin(system.angle)*system.orbitRadius,0,Math.cos(system.angle)*system.orbitRadius);
   });
   activePlanet.getWorldPosition(planetCenter);
-  ship.position.set(0,0,75);
+  ship.position.copy(planetCenter).add(new THREE.Vector3(0, 0, activePlanetRadius + 48));
   ship.quaternion.copy(defaultOrientation.ori);
   speed = 0; surfaceVelocity = 0; landed = false; onFoot = false;
   landingAssist = false; landingTarget = null; pitchTilt = 0;
