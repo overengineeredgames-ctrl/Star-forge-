@@ -386,6 +386,31 @@ const buyStatus = document.querySelector("#buy-status");
 const shopFuelValue = document.querySelector("#shop-fuel-value");
 const mineButton = document.querySelector("#mine-button");
 const miningStatusLabel = document.querySelector("#mining-status");
+const developerModeToggle = document.querySelector("#developer-mode-toggle");
+const developerModeStatus = document.querySelector("#developer-mode-status");
+const DEV_MODE_KEY = "starforge-dev-mode";
+let developerMode = localStorage.getItem(DEV_MODE_KEY) === "on";
+let developerModeBackup = null;
+function captureNormalProgress() { developerModeBackup = { credits, warpCorePurchased, boosterPurchased, laserPurchased }; }
+function applyDeveloperMode() { if (!developerMode) return; credits = Math.max(credits, 999999); warpCorePurchased = true; boosterPurchased = true; laserPurchased = true; }
+function refreshDeveloperModeUI() {
+  if (developerModeToggle) developerModeToggle.checked = developerMode;
+  if (developerModeStatus) developerModeStatus.textContent = developerMode ? "ON · ALL UPGRADES UNLOCKED FOR TESTING" : "OFF · NORMAL GAME PROGRESSION";
+  updateWarpCoreUI();
+  refreshDeveloperModeUI();
+}
+if (developerModeToggle) developerModeToggle.addEventListener("change", () => {
+  if (developerModeToggle.checked) {
+    captureNormalProgress(); developerMode = true; localStorage.setItem(DEV_MODE_KEY, "on"); applyDeveloperMode();
+    setStatus("DEV MODE ON · ALL UPGRADES UNLOCKED");
+  } else {
+    developerMode = false; localStorage.setItem(DEV_MODE_KEY, "off");
+    if (developerModeBackup) { credits = developerModeBackup.credits; warpCorePurchased = developerModeBackup.warpCorePurchased; boosterPurchased = developerModeBackup.boosterPurchased; laserPurchased = developerModeBackup.laserPurchased; }
+    developerModeBackup = null; setStatus("DEV MODE OFF · NORMAL PROGRESSION");
+  }
+  refreshSaveUI(); refreshDeveloperModeUI(); if (gameStarted) saveCurrentGame(false);
+});
+
 let collectedOre = 0;
 let credits = 100;
 let warpCorePurchased = false;
@@ -1365,7 +1390,12 @@ function saveSnapshot() {
     shipQuaternion: ship.quaternion.toArray(),
     homeOrbitAngle: orbitAngle,
     distantAngles: distantSystems.map(system => system.angle),
-    fuel, credits, collectedOre, warpCorePurchased, boosterPurchased, laserPurchased,
+    fuel,
+    credits: developerMode && developerModeBackup ? developerModeBackup.credits : credits,
+    collectedOre,
+    warpCorePurchased: developerMode && developerModeBackup ? developerModeBackup.warpCorePurchased : warpCorePurchased,
+    boosterPurchased: developerMode && developerModeBackup ? developerModeBackup.boosterPurchased : boosterPurchased,
+    laserPurchased: developerMode && developerModeBackup ? developerModeBackup.laserPurchased : laserPurchased,
     visitedSystems: Array.from(visitedSystems),
     activeMission: activeMission ? { ...activeMission } : null,
     speed, surfaceVelocity, landed, onFoot, landingAssist,
@@ -1447,6 +1477,8 @@ function startFreshSave(slotNumber) {
   speed = 0; surfaceVelocity = 0; landed = false; onFoot = false;
   landingAssist = false; landingTarget = null; pitchTilt = 0;
   verticalThrust = 0; fuel = 100; credits = 100; collectedOre = 0; warpCorePurchased = false; boosterPurchased = false; laserPurchased = false;
+  developerModeBackup = null;
+  if (developerMode) { captureNormalProgress(); applyDeveloperMode(); }
   visitedSystems.clear(); visitedSystems.add("SOLARA"); activeMission = null;
   footRadial.set(0,1,0); footHeading.set(0,0,-1); footPitch = 0; footYaw = 0;
   miningActive = false; miningTarget = null; previousMiningStatus = "";
@@ -1504,6 +1536,8 @@ function loadSave(slotNumber) {
   warpCorePurchased = Boolean(snapshot.warpCorePurchased);
   boosterPurchased = Boolean(snapshot.boosterPurchased);
   laserPurchased = Boolean(snapshot.laserPurchased);
+  developerModeBackup = null;
+  if (developerMode) { captureNormalProgress(); applyDeveloperMode(); }
   visitedSystems.clear();
   (Array.isArray(snapshot.visitedSystems) ? snapshot.visitedSystems : ["SOLARA"]).forEach(name => { if (starSystems.some(system=>system.name===name)) visitedSystems.add(name); });
   if (!visitedSystems.size) visitedSystems.add("SOLARA");
@@ -1538,6 +1572,7 @@ function loadSave(slotNumber) {
   aimX = 0; aimY = 0;
   renderStarMap();
   refreshSaveUI();
+  refreshDeveloperModeUI();
   // Snap the chase camera to its normal behind-the-ship position instead of
   // easing in from the menu or restoring an old first-person look angle.
   if (!onFoot) {
