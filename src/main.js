@@ -1531,14 +1531,6 @@ function loadSave(slotNumber) {
   activePlanet.getWorldPosition(planetCenter);
   if (Array.isArray(snapshot.shipPosition) && snapshot.shipPosition.length === 3) ship.position.fromArray(snapshot.shipPosition);
   if (Array.isArray(snapshot.shipQuaternion) && snapshot.shipQuaternion.length === 4) ship.quaternion.fromArray(snapshot.shipQuaternion).normalize();
-  // Older saves placed landed ships on the former, smaller planet surface.
-  // Lift only landed/on-foot saves onto the new surface radius; flying coordinates stay exact.
-  if (snapshot.landed || snapshot.onFoot) {
-    const surfaceDirection = ship.position.clone().sub(planetCenter);
-    if (surfaceDirection.lengthSq() < 0.001) surfaceDirection.set(0, 0, 1);
-    surfaceDirection.normalize();
-    ship.position.copy(planetCenter).addScaledVector(surfaceDirection, activeSurfaceRadius(surfaceDirection) + 0.8);
-  }
   fuel = THREE.MathUtils.clamp(Number(snapshot.fuel)||0,0,100);
   credits = Math.max(0,Number(snapshot.credits)||0);
   collectedOre = THREE.MathUtils.clamp(Number(snapshot.collectedOre)||0,0,250);
@@ -1585,6 +1577,11 @@ function loadSave(slotNumber) {
       const targetDirection = landingTarget.clone().sub(oldPlanetCenter).normalize();
       landingTarget.copy(planetCenter).addScaledVector(targetDirection, activeSurfaceRadius(targetDirection) + 0.8);
     }
+  } else if (snapshot.landed || snapshot.onFoot) {
+    const surfaceDirection = ship.position.clone().sub(planetCenter);
+    if (surfaceDirection.lengthSq() < 0.001) surfaceDirection.set(0, 0, 1);
+    surfaceDirection.normalize();
+    ship.position.copy(planetCenter).addScaledVector(surfaceDirection, activeSurfaceRadius(surfaceDirection) + 0.8);
   }
   pitchTilt = Number(snapshot.pitchTilt)||0;
   verticalThrust = THREE.MathUtils.clamp(Number(snapshot.verticalThrust)||0,0,1);
