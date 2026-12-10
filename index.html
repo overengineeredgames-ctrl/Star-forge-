@@ -7,7 +7,7 @@
   <meta name="description" content="STARFORGE — your universe, your civilization." />
   <title>STARFORGE — Version 0.7</title>
   <link rel="icon" type="image/svg+xml" href="./assets/starforge-icon.svg" />
-  <link rel="stylesheet" href="./styles.css?v=booster-upgrade-0.8-1" />
+  <link rel="stylesheet" href="./styles.css?v=basic-laser-0.8-2" />
   <script type="importmap">
     {
       "imports": {
@@ -88,6 +88,9 @@
         <div id="booster-product" class="shop-product booster-product"><div class="fuel-product-icon">🚀</div><div><strong>ADVANCED BOOSTER ENGINES</strong><small>Increase boost speed and reduce boost fuel consumption. Permanent one-time upgrade.</small><b>200 CR</b></div></div>
         <button id="buy-booster-button" class="shop-action buy-action" type="button">INSTALL BOOSTERS · 200 CR</button>
         <div id="booster-status" class="shop-note">FASTER BOOST · LOWER FUEL USE</div>
+        <div id="laser-product" class="shop-product laser-product"><div class="fuel-product-icon">⚡</div><div><strong>BASIC LASER WEAPON</strong><small>Install a forward-firing ship weapon. Ready for future combat encounters.</small><b>250 CR</b></div></div>
+        <button id="buy-laser-button" class="shop-action buy-action" type="button">INSTALL LASER · 250 CR</button>
+        <div id="laser-shop-status" class="shop-note">ONE-TIME WEAPON UPGRADE · FIRES AHEAD OF YOUR SHIP</div>
         <div class="shop-product"><div class="fuel-product-icon">⛽</div><div><strong>FUEL RESTOCK</strong><small>Refill your ship's fuel tank to 100%</small><b>50 CR</b></div></div>
         <button id="buy-fuel-button" class="shop-action buy-action" type="button">BUY FUEL · 50 CR</button>
         <div id="buy-status" class="shop-note">Fuel is currently at <span id="shop-fuel-value">100%</span>.</div>
@@ -113,11 +116,13 @@
         <div class="thrust-readout"><span>THROTTLE</span><strong id="thrust-value">0%</strong></div>
         <input id="vertical-thrust" type="range" min="0" max="100" value="0" step="1" aria-label="Vertical thrust percentage" />
       </div>
+      <div class="left-flight-controls" aria-label="Mining controls">
+        <button id="mine-button" class="action-button mine-button" type="button">MINE</button>
+        <div id="mining-status" class="mining-status">METEOR SCANNER · READY</div>
+      </div>
 
       <div class="right-flight-controls" aria-label="Flight actions and aiming">
         <button class="action-button" data-control="boost">BOOST</button>
-        <button id="mine-button" class="action-button mine-button" type="button">MINE</button>
-        <div id="mining-status" class="mining-status">METEOR SCANNER · READY</div>
         <button id="landing-assist" class="action-button">LANDING ASSIST</button>
         <button id="exit-ship" class="action-button mode-button" hidden>EXIT SHIP</button>
         <button id="enter-ship" class="action-button mode-button" hidden>ENTER SHIP</button>
@@ -125,12 +130,14 @@
           <div class="aim-crosshair"></div>
           <div class="aim-thumb" id="aim-thumb"></div>
         </div>
+        <button id="weapon-button" class="action-button weapon-button" type="button" disabled>LASER LOCKED</button>
+        <div id="weapon-status" class="weapon-status">PURCHASE LASER IN SHOP</div>
       </div>
     </div>
     <div class="rotate-prompt">ROTATE YOUR DEVICE<span>STARFORGE IS DESIGNED TO BE PLAYED IN LANDSCAPE</span></div>
     <div class="loading" id="loading">INITIALIZING STARFORGE…</div>
   </main>
-  <script type="module" src="./src/main.js?v=booster-upgrade-0.8-1"></script>
+  <script type="module" src="./src/main.js?v=basic-laser-0.8-2"></script>
 </body>
 </html>
 <!-- STARFORGE-DEPLOY-RETRY-20261209-2 -->
