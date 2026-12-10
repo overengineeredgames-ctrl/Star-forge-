@@ -33,6 +33,11 @@ jobs:
           java-version: '21'
       - name: Install dependencies
         run: npm install
+      - name: Prepare web assets
+        run: |
+          mkdir -p www
+          cp index.html styles.css www/
+          cp -R src www/src
       - name: Generate Android project
         run: npx cap add android
       - name: Set Android version
