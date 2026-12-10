@@ -688,6 +688,8 @@ const weaponStart = new THREE.Vector3();
 const weaponEnd = new THREE.Vector3();
 let weaponFlashTime = 0;
 let weaponCooldown = 0;
+let weaponTarget = null;
+let weaponTrackTime = 0;
 
 // Hostile patrol drones circle the player's ship. Each takes three laser hits.
 const enemyDrones = [];
@@ -765,12 +767,32 @@ weaponButton.addEventListener("click", () => {
   }
   const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(ship.quaternion).normalize();
   weaponStart.copy(ship.position).addScaledVector(forward, 1.4);
+  weaponTarget = null;
+  let bestScore = -Infinity;
+  for (const drone of enemyDrones) {
+    if (!drone.mesh.visible) continue;
+    const toDrone = drone.mesh.position.clone().sub(weaponStart);
+    const distance = toDrone.length();
+    if (distance > 150 || distance < 1) continue;
+    const alignment = forward.dot(toDrone.normalize());
+    if (alignment < 0.45) continue;
+    const score = alignment * 100 - distance * 0.18;
+    if (score > bestScore) {
+      bestScore = score;
+      weaponTarget = drone;
+    }
+  }
   weaponEnd.copy(weaponStart).addScaledVector(forward, 115);
   weaponGeometry.setFromPoints([weaponStart, weaponEnd]);
   weaponLaser.visible = true;
-  weaponFlashTime = 0.16;
+  weaponFlashTime = weaponTarget ? 0.34 : 0.16;
+  weaponTrackTime = weaponTarget ? 0.22 : 0;
   weaponCooldown = 0.42;
-  if (!checkDroneLaserHit()) weaponStatusLabel.textContent = "LASER FIRED";
+  if (weaponTarget) {
+    weaponStatusLabel.textContent = "TARGET LOCK · TRACKING";
+  } else if (!checkDroneLaserHit()) {
+    weaponStatusLabel.textContent = "LASER FIRED";
+  }
 });
 mineButton.addEventListener("click", () => {
   miningActive = !miningActive;
@@ -1019,6 +1041,21 @@ function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.04);
   weaponCooldown = Math.max(0, weaponCooldown - dt);
+  if (weaponTarget) {
+    if (weaponTarget.mesh.visible && weaponTrackTime > 0) {
+      weaponTrackTime = Math.max(0, weaponTrackTime - dt);
+      weaponEnd.lerp(weaponTarget.mesh.position, 1 - Math.exp(-18 * dt));
+      weaponGeometry.setFromPoints([weaponStart, weaponEnd]);
+      if (weaponTrackTime <= 0) {
+        weaponEnd.copy(weaponTarget.mesh.position);
+        weaponGeometry.setFromPoints([weaponStart, weaponEnd]);
+        checkDroneLaserHit();
+        weaponTarget = null;
+      }
+    } else {
+      weaponTarget = null;
+    }
+  }
   if (weaponFlashTime > 0) {
     weaponFlashTime -= dt;
     if (weaponFlashTime <= 0) weaponLaser.visible = false;
