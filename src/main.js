@@ -372,6 +372,9 @@ const buyView = document.querySelector("#buy-view");
 const buyFuelButton = document.querySelector("#buy-fuel-button");
 const warpCoreProduct = document.querySelector("#warp-core-product");
 const buyWarpCoreButton = document.querySelector("#buy-warp-core-button");
+const boosterProduct = document.querySelector("#booster-product");
+const buyBoosterButton = document.querySelector("#buy-booster-button");
+const boosterStatus = document.querySelector("#booster-status");
 const warpCoreStatus = document.querySelector("#warp-core-status");
 const warpCostLabel = document.querySelector("#warp-cost-label");
 const buyStatus = document.querySelector("#buy-status");
@@ -381,6 +384,7 @@ const miningStatusLabel = document.querySelector("#mining-status");
 let collectedOre = 0;
 let credits = 100;
 let warpCorePurchased = false;
+let boosterPurchased = false;
 let miningActive = false;
 let miningTarget = null;
 let previousMiningStatus = "";
@@ -391,6 +395,12 @@ const missionList = document.querySelector("#mission-list");
 const missionProgress = document.querySelector("#mission-progress");
 const visitedSystems = new Set(["SOLARA"]);
 let activeMission = null;
+function updateBoosterUI() {
+  boosterProduct.hidden = boosterPurchased;
+  buyBoosterButton.hidden = boosterPurchased;
+  buyBoosterButton.disabled = credits < 200;
+  boosterStatus.textContent = boosterPurchased ? "INSTALLED · BOOST IS FASTER AND USES LESS FUEL" : credits < 200 ? "NEED " + (200 - credits) + " MORE CR" : "FASTER BOOST · LOWER FUEL USE · ONE-TIME UPGRADE";
+}
 function updateWarpCoreUI() {
   warpCoreProduct.hidden = warpCorePurchased;
   buyWarpCoreButton.hidden = warpCorePurchased;
@@ -399,6 +409,7 @@ function updateWarpCoreUI() {
     ? "INSTALLED · 5% LESS FUEL PER WARP"
     : credits < 150 ? "NEED " + (150 - credits) + " MORE CR" : "ONE-TIME UPGRADE · PERMANENT IN THIS SAVE";
   warpCostLabel.textContent = warpCorePurchased ? "28.5%" : "30%";
+  updateBoosterUI();
 }
 function updateMissionProgress() {
   if (!activeMission) {
@@ -561,6 +572,17 @@ buyFuelButton.addEventListener("click", () => {
   buyStatus.textContent = "Fuel tank refilled · 50 CR spent.";
   updateWarpCoreUI();
 });
+buyBoosterButton.addEventListener("click", () => {
+  if (boosterPurchased) return;
+  if (credits < 200) { boosterStatus.textContent = "NOT ENOUGH CREDITS · NEED 200 CR."; return; }
+  credits -= 200;
+  boosterPurchased = true;
+  creditValueLabel.textContent = credits.toString();
+  updateBoosterUI();
+  boosterStatus.textContent = "ADVANCED BOOSTERS INSTALLED · BOOST IMPROVED.";
+  saveCurrentGame(false);
+});
+
 buyWarpCoreButton.addEventListener("click", () => {
   if (warpCorePurchased) return;
   if (credits < 150) {
@@ -1007,7 +1029,7 @@ function animate() {
     Math.abs(speed) > 0.35 || verticalThrust > 0 || (ascend && surfaceVelocity < 10)
   );
   if (fuel > 0 && poweredFlight) {
-    const burnRate = boosting ? 0.9 : verticalThrust > 0 ? 0.65 : ascend ? 0.65 : 0.35;
+    const burnRate = boosting ? (boosterPurchased ? 0.55 : 0.9) : verticalThrust > 0 ? 0.65 : ascend ? 0.65 : 0.35;
     fuel = Math.max(0, fuel - burnRate * dt);
     fuelValue.textContent = Math.ceil(fuel) + "%";
     fuelFill.style.width = fuel + "%";
@@ -1021,9 +1043,9 @@ function animate() {
 
   // Slider is a conventional forward throttle: 0 = idle, 100 = full forward.
   if (verticalThrust > 0 && fuel > 0) {
-    speed = THREE.MathUtils.damp(speed, verticalThrust * (boosting ? 32 : 18), 2.8, dt);
+    speed = THREE.MathUtils.damp(speed, verticalThrust * (boosting ? (boosterPurchased ? 42 : 32) : 18), 2.8, dt);
   } else if (forward && fuel > 0) {
-    speed = Math.min(speed + (boosting ? 15 : 7) * dt, boosting ? 32 : 18);
+    speed = Math.min(speed + (boosting ? (boosterPurchased ? 19 : 15) : 7) * dt, boosting ? (boosterPurchased ? 42 : 32) : 18);
   } else if (backward && fuel > 0) {
     speed = Math.max(speed - 12 * dt, -5);
   } else {
@@ -1173,7 +1195,7 @@ function saveSnapshot() {
     shipQuaternion: ship.quaternion.toArray(),
     homeOrbitAngle: orbitAngle,
     distantAngles: distantSystems.map(system => system.angle),
-    fuel, credits, collectedOre, warpCorePurchased,
+    fuel, credits, collectedOre, warpCorePurchased, boosterPurchased,
     visitedSystems: Array.from(visitedSystems),
     activeMission: activeMission ? { ...activeMission } : null,
     speed, surfaceVelocity, landed, onFoot, landingAssist,
@@ -1254,7 +1276,7 @@ function startFreshSave(slotNumber) {
   ship.quaternion.copy(defaultOrientation.ori);
   speed = 0; surfaceVelocity = 0; landed = false; onFoot = false;
   landingAssist = false; landingTarget = null; pitchTilt = 0;
-  verticalThrust = 0; fuel = 100; credits = 100; collectedOre = 0; warpCorePurchased = false;
+  verticalThrust = 0; fuel = 100; credits = 100; collectedOre = 0; warpCorePurchased = false; boosterPurchased = false;
   visitedSystems.clear(); visitedSystems.add("SOLARA"); activeMission = null;
   footRadial.set(0,1,0); footHeading.set(0,0,-1); footPitch = 0; footYaw = 0;
   miningActive = false; miningTarget = null; previousMiningStatus = "";
@@ -1310,6 +1332,7 @@ function loadSave(slotNumber) {
   credits = Math.max(0,Number(snapshot.credits)||0);
   collectedOre = THREE.MathUtils.clamp(Number(snapshot.collectedOre)||0,0,250);
   warpCorePurchased = Boolean(snapshot.warpCorePurchased);
+  boosterPurchased = Boolean(snapshot.boosterPurchased);
   visitedSystems.clear();
   (Array.isArray(snapshot.visitedSystems) ? snapshot.visitedSystems : ["SOLARA"]).forEach(name => { if (starSystems.some(system=>system.name===name)) visitedSystems.add(name); });
   if (!visitedSystems.size) visitedSystems.add("SOLARA");
