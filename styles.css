@@ -326,3 +326,8 @@ html,body,#game{height:100%;height:100dvh;min-height:0}
   .wordmark{font-size:11px;gap:4px}
   .map-star-icon{width:13px;height:13px}
 }
+
+
+/* Advanced booster upgrade shop card. */
+.booster-product{border-color:#3b7793;background:linear-gradient(135deg,#0b2233,#091625)}
+.booster-product .fuel-product-icon{border-color:#4387a7;background:#10334a}
