@@ -219,6 +219,17 @@ button:focus-visible,a:focus-visible{outline:2px solid #83d8ff;outline-offset:3p
 
 /* Galactic shop: credits, stone sales, and fuel restocking. */
 .shop-panel{border-color:#4b6684;background:linear-gradient(155deg,#10243af7,#07101cf9)}
+
+.developer-mode-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0 16px;padding:12px 13px;border:1px solid rgba(110,164,220,.28);border-radius:12px;background:rgba(18,35,58,.72)}
+.developer-mode-row>div{display:flex;flex-direction:column;gap:4px}
+.developer-mode-row strong{font-size:11px;letter-spacing:1.2px;color:#e9f4ff}
+.developer-mode-row small{font-size:9px;line-height:1.35;color:#8faac7}
+.dev-switch{position:relative;display:inline-block;width:46px;height:26px;flex:0 0 46px}
+.dev-switch input{opacity:0;width:0;height:0}
+.dev-slider{position:absolute;inset:0;cursor:pointer;border-radius:20px;background:#39485c;transition:.2s}
+.dev-slider:before{content:"";position:absolute;width:18px;height:18px;left:4px;top:4px;border-radius:50%;background:#fff;transition:.2s}
+.dev-switch input:checked+.dev-slider{background:#268b66}
+.dev-switch input:checked+.dev-slider:before{transform:translateX(20px)}
 .shop-wallet{display:flex;align-items:center;gap:7px;margin:14px 0 12px;padding:10px 12px;border:1px solid #665638;border-radius:7px;background:#241d10;color:#bda77b;font-size:8px;font-weight:900;letter-spacing:.14em}
 .shop-wallet strong{margin-left:auto;color:#ffe3a0;font-size:18px;font-variant-numeric:tabular-nums}
 .shop-wallet span{color:#d6b96e;font-size:9px}
