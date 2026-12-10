@@ -375,6 +375,11 @@ const buyWarpCoreButton = document.querySelector("#buy-warp-core-button");
 const boosterProduct = document.querySelector("#booster-product");
 const buyBoosterButton = document.querySelector("#buy-booster-button");
 const boosterStatus = document.querySelector("#booster-status");
+const laserProduct = document.querySelector("#laser-product");
+const buyLaserButton = document.querySelector("#buy-laser-button");
+const laserShopStatus = document.querySelector("#laser-shop-status");
+const weaponButton = document.querySelector("#weapon-button");
+const weaponStatusLabel = document.querySelector("#weapon-status");
 const warpCoreStatus = document.querySelector("#warp-core-status");
 const warpCostLabel = document.querySelector("#warp-cost-label");
 const buyStatus = document.querySelector("#buy-status");
@@ -385,6 +390,7 @@ let collectedOre = 0;
 let credits = 100;
 let warpCorePurchased = false;
 let boosterPurchased = false;
+let laserPurchased = false;
 let miningActive = false;
 let miningTarget = null;
 let previousMiningStatus = "";
@@ -401,6 +407,17 @@ function updateBoosterUI() {
   buyBoosterButton.disabled = credits < 200;
   boosterStatus.textContent = boosterPurchased ? "INSTALLED · BOOST IS FASTER AND USES LESS FUEL" : credits < 200 ? "NEED " + (200 - credits) + " MORE CR" : "FASTER BOOST · LOWER FUEL USE · ONE-TIME UPGRADE";
 }
+function updateLaserUI() {
+  laserProduct.hidden = laserPurchased;
+  buyLaserButton.hidden = laserPurchased;
+  buyLaserButton.disabled = credits < 250;
+  laserShopStatus.textContent = laserPurchased
+    ? "INSTALLED · LASER WEAPON READY"
+    : credits < 250 ? "NEED " + (250 - credits) + " MORE CR" : "ONE-TIME WEAPON UPGRADE · FIRES AHEAD";
+  weaponButton.disabled = !laserPurchased;
+  weaponButton.textContent = laserPurchased ? "FIRE LASER" : "LASER LOCKED";
+  weaponStatusLabel.textContent = laserPurchased ? "WEAPON SYSTEM · READY" : "PURCHASE LASER IN SHOP";
+}
 function updateWarpCoreUI() {
   warpCoreProduct.hidden = warpCorePurchased;
   buyWarpCoreButton.hidden = warpCorePurchased;
@@ -410,6 +427,7 @@ function updateWarpCoreUI() {
     : credits < 150 ? "NEED " + (150 - credits) + " MORE CR" : "ONE-TIME UPGRADE · PERMANENT IN THIS SAVE";
   warpCostLabel.textContent = warpCorePurchased ? "28.5%" : "30%";
   updateBoosterUI();
+  updateLaserUI();
 }
 function updateMissionProgress() {
   if (!activeMission) {
@@ -572,6 +590,19 @@ buyFuelButton.addEventListener("click", () => {
   buyStatus.textContent = "Fuel tank refilled · 50 CR spent.";
   updateWarpCoreUI();
 });
+buyLaserButton.addEventListener("click", () => {
+  if (laserPurchased) return;
+  if (credits < 250) {
+    laserShopStatus.textContent = "NOT ENOUGH CREDITS · NEED 250 CR.";
+    return;
+  }
+  credits -= 250;
+  laserPurchased = true;
+  creditValueLabel.textContent = credits.toString();
+  updateLaserUI();
+  laserShopStatus.textContent = "BASIC LASER INSTALLED · WEAPON READY.";
+  saveCurrentGame(false);
+});
 buyBoosterButton.addEventListener("click", () => {
   if (boosterPurchased) return;
   if (credits < 200) { boosterStatus.textContent = "NOT ENOUGH CREDITS · NEED 200 CR."; return; }
@@ -646,6 +677,32 @@ miningLaser.frustumCulled = false;
 scene.add(miningLaser);
 const laserStart = new THREE.Vector3();
 const laserEnd = new THREE.Vector3();
+const weaponGeometry = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+const weaponLaser = new THREE.Line(weaponGeometry, new THREE.LineBasicMaterial({
+  color: 0xff5c86, transparent: true, opacity: 1, blending: THREE.AdditiveBlending
+}));
+weaponLaser.visible = false;
+weaponLaser.frustumCulled = false;
+scene.add(weaponLaser);
+const weaponStart = new THREE.Vector3();
+const weaponEnd = new THREE.Vector3();
+let weaponFlashTime = 0;
+let weaponCooldown = 0;
+weaponButton.addEventListener("click", () => {
+  if (!laserPurchased || weaponCooldown > 0) return;
+  if (!gameStarted || landed || onFoot) {
+    weaponStatusLabel.textContent = "BOARD YOUR SHIP TO FIRE";
+    return;
+  }
+  const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(ship.quaternion).normalize();
+  weaponStart.copy(ship.position).addScaledVector(forward, 1.4);
+  weaponEnd.copy(weaponStart).addScaledVector(forward, 115);
+  weaponGeometry.setFromPoints([weaponStart, weaponEnd]);
+  weaponLaser.visible = true;
+  weaponFlashTime = 0.16;
+  weaponCooldown = 0.42;
+  weaponStatusLabel.textContent = "LASER FIRED";
+});
 mineButton.addEventListener("click", () => {
   miningActive = !miningActive;
   mineButton.classList.toggle("active", miningActive);
@@ -892,6 +949,11 @@ function finishLanding() {
 function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.04);
+  weaponCooldown = Math.max(0, weaponCooldown - dt);
+  if (weaponFlashTime > 0) {
+    weaponFlashTime -= dt;
+    if (weaponFlashTime <= 0) weaponLaser.visible = false;
+  }
   if (!gameStarted) {
     renderer.render(scene, camera);
     return;
@@ -1195,7 +1257,7 @@ function saveSnapshot() {
     shipQuaternion: ship.quaternion.toArray(),
     homeOrbitAngle: orbitAngle,
     distantAngles: distantSystems.map(system => system.angle),
-    fuel, credits, collectedOre, warpCorePurchased, boosterPurchased,
+    fuel, credits, collectedOre, warpCorePurchased, boosterPurchased, laserPurchased,
     visitedSystems: Array.from(visitedSystems),
     activeMission: activeMission ? { ...activeMission } : null,
     speed, surfaceVelocity, landed, onFoot, landingAssist,
@@ -1276,7 +1338,7 @@ function startFreshSave(slotNumber) {
   ship.quaternion.copy(defaultOrientation.ori);
   speed = 0; surfaceVelocity = 0; landed = false; onFoot = false;
   landingAssist = false; landingTarget = null; pitchTilt = 0;
-  verticalThrust = 0; fuel = 100; credits = 100; collectedOre = 0; warpCorePurchased = false; boosterPurchased = false;
+  verticalThrust = 0; fuel = 100; credits = 100; collectedOre = 0; warpCorePurchased = false; boosterPurchased = false; laserPurchased = false;
   visitedSystems.clear(); visitedSystems.add("SOLARA"); activeMission = null;
   footRadial.set(0,1,0); footHeading.set(0,0,-1); footPitch = 0; footYaw = 0;
   miningActive = false; miningTarget = null; previousMiningStatus = "";
@@ -1333,6 +1395,7 @@ function loadSave(slotNumber) {
   collectedOre = THREE.MathUtils.clamp(Number(snapshot.collectedOre)||0,0,250);
   warpCorePurchased = Boolean(snapshot.warpCorePurchased);
   boosterPurchased = Boolean(snapshot.boosterPurchased);
+  laserPurchased = Boolean(snapshot.laserPurchased);
   visitedSystems.clear();
   (Array.isArray(snapshot.visitedSystems) ? snapshot.visitedSystems : ["SOLARA"]).forEach(name => { if (starSystems.some(system=>system.name===name)) visitedSystems.add(name); });
   if (!visitedSystems.size) visitedSystems.add("SOLARA");
