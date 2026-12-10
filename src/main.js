@@ -397,7 +397,6 @@ function refreshDeveloperModeUI() {
   if (developerModeToggle) developerModeToggle.checked = developerMode;
   if (developerModeStatus) developerModeStatus.textContent = developerMode ? "ON · ALL UPGRADES UNLOCKED FOR TESTING" : "OFF · NORMAL GAME PROGRESSION";
   updateWarpCoreUI();
-  refreshDeveloperModeUI();
 }
 if (developerModeToggle) developerModeToggle.addEventListener("change", () => {
   if (developerModeToggle.checked) {
