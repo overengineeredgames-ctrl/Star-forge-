@@ -364,3 +364,37 @@ html,body,#game{height:100%;height:100dvh;min-height:0}
 @media(orientation:landscape) and (max-height:460px) and (pointer:coarse){
   .left-flight-controls{left:max(58px,calc(env(safe-area-inset-left) + 50px));bottom:max(5px,env(safe-area-inset-bottom))}
 }
+
+
+/* Main-menu settings and local faction creator prototype. */
+.settings-panel,.faction-panel{position:absolute;inset:0;z-index:25;display:grid;place-items:center;padding:16px;background:radial-gradient(ellipse at 50% 42%,#102b49f2 0%,#071326fa 55%,#030711fc 100%);backdrop-filter:blur(10px)}
+.settings-panel[hidden],.faction-panel[hidden]{display:none}
+.settings-card,.faction-card{width:min(480px,100%);max-height:calc(100dvh - 32px);overflow:auto;padding:26px 22px;border:1px solid #294c6b;border-radius:14px;background:linear-gradient(155deg,#0b1d32f7,#050c18fa);box-shadow:0 22px 70px #000b}
+.settings-card{text-align:center}
+.settings-card h2,.faction-heading h2{margin:5px 0 20px;color:#eff8ff;font-size:clamp(22px,5vw,30px);letter-spacing:.14em}
+.settings-card .menu-button{width:100%;margin-top:10px}
+.faction-card{width:min(540px,100%)}
+.faction-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.faction-heading h2{margin-bottom:0;font-size:clamp(19px,4.5vw,25px)}
+.faction-intro{margin:12px 0 18px;color:#91a9c2;font-size:11px;line-height:1.6}
+.faction-form{display:grid;gap:7px}
+.faction-form label{margin-top:7px;color:#91abc5;font-size:8px;font-weight:900;letter-spacing:.14em}
+.faction-form label span{color:#66839f;font-size:7px}
+.faction-form input,.faction-form textarea{width:100%;min-width:0;padding:11px 12px;border:1px solid #304e6b;border-radius:7px;background:#071625;color:#e8f5ff;font:inherit;font-size:12px;outline:none}
+.faction-form input:focus,.faction-form textarea:focus{border-color:#60b9e8;box-shadow:0 0 0 2px #3a9bc522}
+.faction-form textarea{resize:vertical;min-height:74px}
+.faction-form input::placeholder,.faction-form textarea::placeholder{color:#526b84}
+.faction-cost-note{margin-top:7px;padding:9px;border:1px solid #665638;border-radius:6px;background:#211b10;color:#e9ce8b;font-size:8px;font-weight:900;letter-spacing:.1em;text-align:center}
+.faction-prototype-note{margin:3px 0 7px;color:#8da7bd;font-size:8px;line-height:1.5;text-align:center}
+.faction-submit{width:100%}
+.faction-list-heading{margin:22px 0 9px;color:#80bde0;font-size:9px;font-weight:900;letter-spacing:.16em}
+.faction-list{display:grid;gap:8px}
+.faction-empty{margin:0;padding:13px;border:1px dashed #304b65;border-radius:7px;color:#7891a9;font-size:10px;text-align:center}
+.faction-entry{padding:12px;border:1px solid #294660;border-radius:8px;background:#091929}
+.faction-entry-title{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.faction-entry-title strong{color:#e4f3ff;font-size:12px}
+.faction-entry-title span{color:#8fd8ff;font-size:10px;font-weight:900;letter-spacing:.1em}
+.faction-entry p{margin:8px 0;color:#a0b5c9;font-size:10px;line-height:1.5;overflow-wrap:anywhere}
+.faction-entry small{color:#7793ac;font-size:8px;letter-spacing:.08em}
+.faction-entry a{display:inline-block;margin-top:9px;color:#8bd4ff;font-size:8px;font-weight:900;letter-spacing:.1em}
+@media(max-width:420px){.settings-card,.faction-card{padding:20px 14px}.faction-card{max-height:calc(100dvh - 20px)}}
