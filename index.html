@@ -7,7 +7,7 @@
   <meta name="description" content="STARFORGE — your universe, your civilization." />
   <title>STARFORGE — Version 0.7</title>
   <link rel="icon" type="image/svg+xml" href="./assets/starforge-icon.svg" />
-  <link rel="stylesheet" href="./styles.css?v=planet-scale-7x-0.8-2" />
+  <link rel="stylesheet" href="./styles.css?v=faction-prototype-0.8-3" />
   <script type="importmap">
     {
       "imports": {
@@ -25,6 +25,7 @@
         <div class="menu-buttons">
           <button class="menu-button primary" id="single-player">SINGLE PLAYER</button>
           <button class="menu-button disabled" type="button" disabled aria-disabled="true">MULTIPLAYER <span>COMING SOON</span></button>
+          <button class="menu-button" id="settings-button" type="button">SETTINGS</button>
         </div>
         <div class="menu-footer">GAME VERSION <span>0.7</span></div>
       </div>
@@ -39,6 +40,40 @@
       </div>
     </section>
 
+    <section id="settings-panel" class="settings-panel" hidden aria-label="Settings">
+      <div class="settings-card">
+        <div class="menu-eyebrow">COMMAND CONFIGURATION</div>
+        <h2>SETTINGS</h2>
+        <button id="create-faction-open" class="menu-button primary" type="button">CREATE FACTION</button>
+        <button id="settings-back" class="menu-button save-back" type="button">BACK TO MENU</button>
+      </div>
+    </section>
+    <section id="faction-panel" class="faction-panel" hidden aria-label="Create faction">
+      <div class="faction-card">
+        <div class="faction-heading">
+          <div><span class="map-kicker">MULTIPLAYER ORGANIZATION</span><h2>CREATE FACTION</h2></div>
+          <button id="faction-back" class="map-close" type="button" aria-label="Back to settings">×</button>
+        </div>
+        <p class="faction-intro">Build the identity of your faction before bringing it into the galaxy.</p>
+        <form id="faction-form" class="faction-form">
+          <label for="faction-name">FACTION NAME</label>
+          <input id="faction-name" name="name" type="text" maxlength="32" placeholder="e.g. Galactic Federation" required>
+          <label for="faction-tag">3-LETTER ABBREVIATION</label>
+          <input id="faction-tag" name="tag" type="text" minlength="3" maxlength="3" pattern="[A-Za-z]{3}" placeholder="e.g. FED" required>
+          <label for="faction-description">DESCRIPTION</label>
+          <textarea id="faction-description" name="description" maxlength="240" rows="3" placeholder="What is your faction about?" required></textarea>
+          <label for="faction-discord">DISCORD SERVER LINK <span>OPTIONAL</span></label>
+          <input id="faction-discord" name="discord" type="url" placeholder="https://discord.gg/...">
+          <label for="faction-cost">JOINING COST <span>OPTIONAL · CREDITS</span></label>
+          <input id="faction-cost" name="cost" type="number" min="0" max="1000000" step="1" placeholder="0">
+          <div class="faction-cost-note">FACTION CREATION FEE: 1,000 CR IN MULTIPLAYER</div>
+          <p class="faction-prototype-note">PROTOTYPE MODE · Your faction is saved on this device only. No credits are charged while multiplayer is unavailable.</p>
+          <button class="menu-button primary faction-submit" type="submit">CREATE FACTION</button>
+        </form>
+        <div class="faction-list-heading">YOUR LOCAL FACTIONS</div>
+        <div id="faction-list" class="faction-list"></div>
+      </div>
+    </section>
     <div id="scene" aria-label="STARFORGE 3D space flight prototype"></div>
     <header class="topbar">
       <div class="topbar-left">
@@ -141,7 +176,7 @@
     <div class="rotate-prompt">ROTATE YOUR DEVICE<span>STARFORGE IS DESIGNED TO BE PLAYED IN LANDSCAPE</span></div>
     <div class="loading" id="loading">INITIALIZING STARFORGE…</div>
   </main>
-  <script type="module" src="./src/main.js?v=planet-scale-7x-0.8-2"></script>
+  <script type="module" src="./src/main.js?v=faction-prototype-0.8-3"></script>
 </body>
 </html>
 <!-- STARFORGE-DEPLOY-RETRY-20261209-2 -->
