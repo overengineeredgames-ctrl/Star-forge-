@@ -434,6 +434,7 @@ const closeStarMap = document.querySelector("#close-star-map");
 const missionList = document.querySelector("#mission-list");
 const missionProgress = document.querySelector("#mission-progress");
 const visitedSystems = new Set(["SOLARA"]);
+const completedMissions = new Set();
 let activeMission = null;
 function updateBoosterUI() {
   boosterProduct.hidden = boosterPurchased;
@@ -473,12 +474,26 @@ function updateMissionProgress() {
   missionProgress.textContent = completed + " / " + required.length + " SYSTEMS VISITED";
   if (completed === required.length && !activeMission.complete) {
     activeMission.complete = true;
-    missionProgress.textContent += " · MISSION COMPLETE!";
-    setStatus("MISSION COMPLETE · " + activeMission.title);
+    const missionId = activeMission.type === "all" ? "GALACTIC_TOUR" : "VISIT:" + activeMission.target;
+    const reward = Number(activeMission.reward) || (activeMission.type === "all" ? 400 : 75);
+    if (!completedMissions.has(missionId)) {
+      credits += reward;
+      completedMissions.add(missionId);
+      missionProgress.textContent += " · MISSION COMPLETE · +" + reward + " CR";
+      setStatus("MISSION COMPLETE · +" + reward + " CR");
+      refreshSaveUI();
+      saveCurrentGame(false);
+    } else {
+      missionProgress.textContent += " · MISSION COMPLETE · REWARD CLAIMED";
+      setStatus("MISSION COMPLETE · REWARD ALREADY CLAIMED");
+    }
+  } else if (activeMission.complete) {
+    const missionId = activeMission.type === "all" ? "GALACTIC_TOUR" : "VISIT:" + activeMission.target;
+    missionProgress.textContent += completedMissions.has(missionId) ? " · REWARD CLAIMED" : " · MISSION COMPLETE";
   }
 }
 function startMission(mission) {
-  activeMission = { ...mission, complete: false };
+  activeMission = { ...mission, reward: mission.type === "all" ? 400 : 75, complete: false };
   updateMissionProgress();
   renderStarMap();
 }
@@ -488,14 +503,14 @@ function renderStarMap() {
   const allMission = document.createElement("button");
   allMission.className = "mission-choice";
   allMission.type = "button";
-  allMission.textContent = "VISIT ALL " + starSystems.length + " SYSTEMS";
+  allMission.textContent = "VISIT ALL " + starSystems.length + " SYSTEMS · 400 CR";
   allMission.addEventListener("click", () => startMission({ type: "all", title: "GALACTIC TOUR" }));
   missionList.append(allMission);
   starSystems.filter(system => !system.home).forEach(system => {
     const mission = document.createElement("button");
     mission.className = "mission-choice";
     mission.type = "button";
-    mission.textContent = "TRAVEL TO " + system.name;
+    mission.textContent = "TRAVEL TO " + system.name + " · 75 CR";
     mission.addEventListener("click", () => startMission({ type: "single", target: system.name, title: "VISIT " + system.name }));
     missionList.append(mission);
   });
@@ -1392,7 +1407,7 @@ function writeSaveSlots(slots) {
 }
 function saveSnapshot() {
   return {
-    version: 2,
+    version: 3,
     savedAt: Date.now(),
     activeSystemIndex: Math.max(0, starSystems.findIndex(system => system.planet === activePlanet)),
     shipPosition: ship.position.toArray(),
@@ -1406,6 +1421,7 @@ function saveSnapshot() {
     boosterPurchased: developerMode && developerModeBackup ? developerModeBackup.boosterPurchased : boosterPurchased,
     laserPurchased: developerMode && developerModeBackup ? developerModeBackup.laserPurchased : laserPurchased,
     visitedSystems: Array.from(visitedSystems),
+    completedMissions: Array.from(completedMissions),
     activeMission: activeMission ? { ...activeMission } : null,
     speed, surfaceVelocity, landed, onFoot, landingAssist,
     landingTarget: landingTarget ? landingTarget.toArray() : null,
@@ -1488,7 +1504,7 @@ function startFreshSave(slotNumber) {
   verticalThrust = 0; fuel = 100; credits = 100; collectedOre = 0; warpCorePurchased = false; boosterPurchased = false; laserPurchased = false;
   developerModeBackup = null;
   if (developerMode) { captureNormalProgress(); applyDeveloperMode(); }
-  visitedSystems.clear(); visitedSystems.add("SOLARA"); activeMission = null;
+  visitedSystems.clear(); visitedSystems.add("SOLARA"); completedMissions.clear(); activeMission = null;
   footRadial.set(0,1,0); footHeading.set(0,0,-1); footPitch = 0; footYaw = 0;
   miningActive = false; miningTarget = null; previousMiningStatus = "";
   mineButton.classList.remove("active"); mineButton.textContent = "MINE";
@@ -1513,7 +1529,7 @@ function startFreshSave(slotNumber) {
 }
 function loadSave(slotNumber) {
   const snapshot = readSaveSlots()[String(slotNumber)];
-  if (!snapshot || ![1, 2].includes(snapshot.version)) return false;
+  if (!snapshot || ![1, 2, 3].includes(snapshot.version)) return false;
   activeSaveSlot = slotNumber;
   saveGameButton.textContent = "SAVE " + slotNumber;
   const systemIndex = Math.max(0,Math.min(starSystems.length-1,Number(snapshot.activeSystemIndex)||0));
@@ -1542,6 +1558,8 @@ function loadSave(slotNumber) {
   visitedSystems.clear();
   (Array.isArray(snapshot.visitedSystems) ? snapshot.visitedSystems : ["SOLARA"]).forEach(name => { if (starSystems.some(system=>system.name===name)) visitedSystems.add(name); });
   if (!visitedSystems.size) visitedSystems.add("SOLARA");
+  completedMissions.clear();
+  (Array.isArray(snapshot.completedMissions) ? snapshot.completedMissions : []).forEach(id => { if (typeof id === "string") completedMissions.add(id); });
   activeMission = snapshot.activeMission && typeof snapshot.activeMission === "object" ? { ...snapshot.activeMission } : null;
   speed = Number(snapshot.speed)||0;
   surfaceVelocity = Number(snapshot.surfaceVelocity)||0;
