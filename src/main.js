@@ -26,6 +26,122 @@ saveSelectorBack.addEventListener("click", () => {
   saveSelector.hidden = true;
 });
 
+// Local faction creator prototype. These records stay in this browser only;
+// shared multiplayer storage and the 1,000 CR creation fee come later.
+const settingsButton = document.querySelector("#settings-button");
+const settingsPanel = document.querySelector("#settings-panel");
+const settingsBack = document.querySelector("#settings-back");
+const createFactionOpen = document.querySelector("#create-faction-open");
+const factionPanel = document.querySelector("#faction-panel");
+const factionBack = document.querySelector("#faction-back");
+const factionForm = document.querySelector("#faction-form");
+const factionNameInput = document.querySelector("#faction-name");
+const factionTagInput = document.querySelector("#faction-tag");
+const factionList = document.querySelector("#faction-list");
+const FACTION_STORAGE_KEY = "starforge-local-factions-v1";
+
+function readLocalFactions() {
+  try {
+    const data = JSON.parse(localStorage.getItem(FACTION_STORAGE_KEY) || "[]");
+    return Array.isArray(data) ? data : [];
+  } catch {
+    return [];
+  }
+}
+function renderLocalFactions() {
+  factionList.replaceChildren();
+  const factions = readLocalFactions();
+  if (!factions.length) {
+    const empty = document.createElement("p");
+    empty.className = "faction-empty";
+    empty.textContent = "No factions created on this device yet.";
+    factionList.append(empty);
+    return;
+  }
+  factions.forEach(faction => {
+    const card = document.createElement("article");
+    card.className = "faction-entry";
+    const title = document.createElement("div");
+    title.className = "faction-entry-title";
+    const name = document.createElement("strong");
+    name.textContent = faction.name;
+    const tag = document.createElement("span");
+    tag.textContent = "[" + faction.tag + "]";
+    title.append(name, tag);
+    const description = document.createElement("p");
+    description.textContent = faction.description;
+    const details = document.createElement("small");
+    details.textContent = "JOINING COST · " + faction.cost.toLocaleString() + " CR" + (faction.discord ? " · DISCORD LINK ADDED" : "");
+    card.append(title, description, details);
+    if (faction.discord) {
+      const link = document.createElement("a");
+      link.href = faction.discord;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = "OPEN DISCORD";
+      card.append(link);
+    }
+    factionList.append(card);
+  });
+}
+settingsButton.addEventListener("click", () => {
+  settingsPanel.hidden = false;
+});
+settingsBack.addEventListener("click", () => {
+  settingsPanel.hidden = true;
+});
+createFactionOpen.addEventListener("click", () => {
+  settingsPanel.hidden = true;
+  factionPanel.hidden = false;
+  renderLocalFactions();
+});
+factionBack.addEventListener("click", () => {
+  factionPanel.hidden = true;
+  settingsPanel.hidden = false;
+});
+factionTagInput.addEventListener("input", () => {
+  factionTagInput.value = factionTagInput.value.replace(/[^a-z]/gi, "").toUpperCase().slice(0, 3);
+});
+factionForm.addEventListener("submit", event => {
+  event.preventDefault();
+  const name = factionNameInput.value.trim();
+  const tag = factionTagInput.value.trim().toUpperCase();
+  const description = document.querySelector("#faction-description").value.trim();
+  const discordRaw = document.querySelector("#faction-discord").value.trim();
+  const costRaw = document.querySelector("#faction-cost").value.trim();
+  if (!name || !description || !/^[A-Z]{3}$/.test(tag)) return;
+  let discord = "";
+  if (discordRaw) {
+    try {
+      const parsed = new URL(discordRaw);
+      if (parsed.protocol !== "https:" && parsed.protocol !== "http:") throw new Error("Invalid protocol");
+      discord = parsed.href;
+    } catch {
+      alert("Enter a valid Discord invite URL, or leave the field blank.");
+      return;
+    }
+  }
+  const cost = costRaw === "" ? 0 : Number(costRaw);
+  if (!Number.isInteger(cost) || cost < 0 || cost > 1000000) {
+    alert("Joining cost must be a whole number between 0 and 1,000,000 credits.");
+    return;
+  }
+  const factions = readLocalFactions();
+  if (factions.some(faction => faction.tag === tag)) {
+    alert("You already have a local faction using [" + tag + "]. Choose a different abbreviation.");
+    return;
+  }
+  factions.push({ name, tag, description, discord, cost, createdAt: Date.now() });
+  try {
+    localStorage.setItem(FACTION_STORAGE_KEY, JSON.stringify(factions));
+  } catch {
+    alert("Could not save this faction in browser storage.");
+    return;
+  }
+  factionForm.reset();
+  factionTagInput.value = "";
+  renderLocalFactions();
+});
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x050914);
