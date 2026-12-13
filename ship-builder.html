@@ -140,7 +140,7 @@ function createPilotSeatGeometry(){
  out.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
  out.setAttribute("normal",new THREE.Float32BufferAttribute(normals,3));
  out.setIndex(indices);groups.forEach(g=>out.addGroup(g.start,g.count,g.materialIndex));
- out.computeBoundingSphere();return out;
+ out.scale(.5,.5,.5);out.computeBoundingSphere();return out;
 }
 function createGeometry(type){
  if(type==="pilotSeat")return createPilotSeatGeometry();
