@@ -1092,12 +1092,20 @@ const velocity = new THREE.Vector3();
 // Ship cameras are managed independently from the on-foot camera.
 // First person is mounted to the pilot seat; third person is a separate chase camera.
 const shipCamera = (() => {
-  const thirdPersonOffset = new THREE.Vector3(0, 0.9, 2.8);
+  // Third-person placement is calculated from the ship's actual geometry.
+  // Ship forward is local -Z, so the rearmost point is the greatest local Z.
+  const THIRD_PERSON_HEIGHT = 0.9;
+  const THIRD_PERSON_BACK_DISTANCE = 2.8;
+  const THIRD_PERSON_LOOK_FORWARD = 1.8;
   const fallbackFirstPersonOffset = new THREE.Vector3(0, 0.48, -0.55);
-  const thirdPersonLookOffset = new THREE.Vector3(0, 0, -1.8);
   const worldUp = new THREE.Vector3(0, 1, 0);
   const desiredPosition = new THREE.Vector3();
   const desiredLookTarget = new THREE.Vector3();
+  const followPoint = new THREE.Vector3();
+  const shipLocalBounds = new THREE.Box3();
+  const childLocalBounds = new THREE.Box3();
+  const relativeMatrix = new THREE.Matrix4();
+  const inverseShipMatrix = new THREE.Matrix4();
   const seatWorldQuaternion = new THREE.Quaternion();
   let mode = "third";
 
@@ -1120,18 +1128,37 @@ const shipCamera = (() => {
   function updateThirdPerson(dt, snap = false) {
     ship.updateMatrixWorld(true);
 
-    // Preserve the original default-ship chase-camera behavior, but use the
-    // pilot seat as the camera's reference point instead of the ship center.
-    const followPoint = new THREE.Vector3();
-    if (pilotSeatCameraMount) {
-      pilotSeatCameraMount.updateWorldMatrix(true, false);
-      pilotSeatCameraMount.getWorldPosition(followPoint);
-    } else {
+    // Build bounds in ship-local space so the result follows ship rotation,
+    // scale, and every placed block without depending on the pilot seat.
+    shipLocalBounds.makeEmpty();
+    inverseShipMatrix.copy(ship.matrixWorld).invert();
+    ship.traverse(object => {
+      if (!object.isMesh || !object.geometry) return;
+      if (!object.geometry.boundingBox) object.geometry.computeBoundingBox();
+      if (!object.geometry.boundingBox) return;
+      relativeMatrix.multiplyMatrices(inverseShipMatrix, object.matrixWorld);
+      childLocalBounds.copy(object.geometry.boundingBox).applyMatrix4(relativeMatrix);
+      shipLocalBounds.union(childLocalBounds);
+    });
+
+    if (shipLocalBounds.isEmpty()) {
       followPoint.copy(ship.position);
+    } else {
+      // Rear edge = greatest local Z. Use the horizontal center of that edge.
+      followPoint.set(
+        (shipLocalBounds.min.x + shipLocalBounds.max.x) * 0.5,
+        (shipLocalBounds.min.y + shipLocalBounds.max.y) * 0.5,
+        shipLocalBounds.max.z
+      ).applyMatrix4(ship.matrixWorld);
     }
 
-    desiredPosition.copy(thirdPersonOffset).applyQuaternion(ship.quaternion).add(followPoint);
-    desiredLookTarget.copy(thirdPersonLookOffset).applyQuaternion(ship.quaternion).add(followPoint);
+    const rearward = new THREE.Vector3(0, 0, 1).applyQuaternion(ship.quaternion);
+    const upward = new THREE.Vector3(0, 1, 0);
+    desiredPosition.copy(followPoint)
+      .addScaledVector(upward, THIRD_PERSON_HEIGHT)
+      .addScaledVector(rearward, THIRD_PERSON_BACK_DISTANCE);
+    desiredLookTarget.copy(followPoint)
+      .addScaledVector(rearward, -THIRD_PERSON_LOOK_FORWARD);
 
     if (snap) camera.position.copy(desiredPosition);
     else camera.position.lerp(desiredPosition, 1 - Math.exp(-4 * Math.max(0, dt)));
