@@ -18,10 +18,10 @@ button.active{background:#126078;border-color:#65dff2}
 #tools button{flex:1;min-width:0;font-size:9px;padding:7px 2px}
 #status{position:absolute;z-index:5;top:51px;right:7px;background:#142337ee;border:1px solid #38516b;padding:6px;border-radius:8px;font-size:9px;color:#b9d5e9;line-height:1.5;pointer-events:none}
 #instructions{position:absolute;z-index:5;top:155px;right:7px;color:#91aabe;background:#142337dd;border-radius:7px;padding:7px;font-size:8px;pointer-events:none}
-.control-pad{position:absolute;z-index:20;bottom:61px;width:65px;height:65px;border:2px solid #527b9b;border-radius:14px;background:#142b40ed;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#75dff5;touch-action:none;box-shadow:0 3px 12px #0008}
+.control-pad{position:fixed;z-index:50;bottom:70px;width:76px;height:76px;border:2px solid #65dff2;border-radius:16px;background:#142b40f5;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#75dff5;touch-action:none;pointer-events:auto;box-shadow:0 4px 16px #000b}
 #movePad{left:12px}
 #cameraPad{right:12px}
-.pad-icon{font-size:28px;line-height:31px}
+.pad-icon{font-size:32px;line-height:35px}
 .control-pad small{font-size:8px;letter-spacing:1px;color:#b4d5e9}
 #testHud{display:none;position:absolute;z-index:30;top:51px;left:8px;right:8px;pointer-events:none}
 #testHud button{pointer-events:auto;background:#173a50;border-color:#65dff2;padding:9px 14px;font-size:11px}
@@ -121,7 +121,7 @@ renderer.domElement.addEventListener("pointerdown",event=>{if(testMode||event.bu
 renderer.domElement.addEventListener("pointermove",event=>{if(activeDrag)moveAxisDrag(event)});
 renderer.domElement.addEventListener("pointerup",()=>{if(activeDrag){endAxisDrag();suppressClick=true}});
 renderer.domElement.addEventListener("pointercancel",()=>{endAxisDrag();suppressClick=true});
-renderer.domElement.addEventListener("click",event=>{if(testMode)return;if(suppressClick){suppressClick=false;return}getPointer(event);const hits=raycaster.intersectObjects(objects);if(placementMode==="select"){selectBlock(hits.length?hits[0].object:null);return}if(hits.length)placeBesideBlock(hits[0]);else placeOnGround()});
+renderer.domElement.addEventListener("click",event=>{if(testMode)return;if(suppressClick){suppressClick=false;return}getPointer(event);const hits=raycaster.intersectObjects(objects);if(placementMode==="select"){selectBlock(hits.length?hits[0].object:null);return}if(hits.length){const hitMesh=hits[0].object;if(hitMesh!==selectedMesh){selectBlock(hitMesh);return}placeBesideBlock(hits[0]);return}selectBlock(null);placeOnGround()});
 function rotateSelected(axis){if(!selectedMesh||testMode)return;snapshot();selectedMesh.rotation[axis]+=Math.PI/2;updateGizmo();updateStatus()}
 function removeSelected(){if(!selectedMesh||testMode)return;snapshot();scene.remove(selectedMesh);objects=objects.filter(o=>o!==selectedMesh);selectBlock(null)}
 function undo(){if(!history.length||testMode)return;const previous=history.pop();objects.forEach(o=>scene.remove(o));objects=[];previous.forEach(d=>{const m=addBlock(d.type,new THREE.Vector3(...d.position));m.rotation.set(d.rotation[0],d.rotation[1],d.rotation[2]);m.scale.set(...(d.scale||dimensions[d.type]))});selectBlock(null)}
