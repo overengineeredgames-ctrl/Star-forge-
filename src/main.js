@@ -795,7 +795,7 @@ buyWarpCoreButton.addEventListener("click", () => {
 
 
 let activeShipBlueprint=null;
-let pilotSeatCameraAnchor=null;
+let pilotSeatCameraMount=null;
 let shipStats={mass:8,maxSpeed:18,acceleration:7,fuelCapacity:100,counts:{thruster:0,fuel:0}};
 const ship = new THREE.Group();
 const hull = new THREE.Mesh(
@@ -828,9 +828,9 @@ for (const side of [-1, 1]) {
 }
 ship.scale.setScalar(0.24);
 const starterShipTemplate=ship.clone(true);
-function restoreStarterShip(){ship.clear();pilotSeatCameraAnchor=null;starterShipTemplate.children.forEach(child=>ship.add(child.clone(true)));ship.scale.setScalar(.24);activeShipBlueprint=null;shipStats={mass:8,maxSpeed:18,acceleration:7,fuelCapacity:100,counts:{thruster:0,fuel:0}};}
+function restoreStarterShip(){ship.clear();pilotSeatCameraMount=null;starterShipTemplate.children.forEach(child=>ship.add(child.clone(true)));ship.scale.setScalar(.24);activeShipBlueprint=null;shipStats={mass:8,maxSpeed:18,acceleration:7,fuelCapacity:100,counts:{thruster:0,fuel:0}};}
 function calculateShipStats(bp){const counts={hull:0,glass:0,triangle:0,fuel:0,core1:0,thruster:0};for(const p of bp?.components||[])if(Object.hasOwn(counts,p.type))counts[p.type]++;const mass=Math.max(1,counts.hull+counts.glass*.7+counts.triangle*.8+counts.fuel*1.5+counts.core1*3+counts.thruster*2);return{mass,maxSpeed:THREE.MathUtils.clamp(14+counts.thruster*6-Math.max(0,mass-8)*.35,10,70),acceleration:THREE.MathUtils.clamp(4+counts.thruster*2.5/Math.max(.7,mass/5),1.5,18),fuelCapacity:100+counts.fuel*125,counts};}
-function applyShipBlueprint(bp){if(!bp||!Array.isArray(bp.components)||!bp.components.length)return false;activeShipBlueprint=JSON.parse(JSON.stringify(bp));shipStats=calculateShipStats(bp);ship.clear();pilotSeatCameraAnchor=null;const colors={hull:0x829bb5,glass:0x48d9f0,triangle:0xd49a55,fuel:0x38a85c,core1:0xd69b32,thruster:0x38b9e5};for(const p of bp.components){if(p.type==="pilotSeat"){const seat=new THREE.Group();const mats=[new THREE.MeshStandardMaterial({color:0x34495e,metalness:.55,roughness:.38}),new THREE.MeshStandardMaterial({color:0x182b3d,roughness:.72}),new THREE.MeshStandardMaterial({color:0x39c9e8,emissive:0x08718e,emissiveIntensity:.8}),new THREE.MeshStandardMaterial({color:0x8da7b9,metalness:.8,roughness:.25})];const part=(w,h,d,x,y,z,mat,ry=0)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w/2,h/2,d/2),mats[mat]);o.position.set(x/2,y/2,z/2);o.rotation.y=ry;seat.add(o)};part(1.35,.22,1.25,0,-.78,.12,0);part(1.18,.18,1.05,0,-.62,.08,1);part(1.28,1.25,.24,0,-.02,.67,0);part(1.12,.95,.12,0,.02,.51,1);part(.22,.55,.72,-.78,-.42,-.12,0);part(.22,.55,.72,.78,-.42,-.12,0);part(.62,.48,.13,0,.56,-.63,0);part(.56,.40,.035,0,.56,-.715,2);part(.52,.48,.13,-.64,.53,-.48,0,.22);part(.46,.40,.035,-.64,.53,-.565,2,.22);part(.52,.48,.13,.64,.53,-.48,0,-.22);part(.46,.40,.035,.64,.53,-.565,2,-.22);part(1.42,.13,.12,0,.91,-.64,3);part(1.28,.055,.025,0,.91,-.713,2);seat.position.fromArray(p.position||[0,0,0]);seat.rotation.set(...(p.rotation||[0,0,0]));seat.scale.set(...(p.scale||[2,2,2]));ship.add(seat);pilotSeatCameraAnchor=seat;continue;}if(!(p.type in colors))continue;const mat=new THREE.MeshStandardMaterial({color:colors[p.type],metalness:.5,roughness:.38,transparent:p.type==="glass",opacity:p.type==="glass"?.42:1});const mesh=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),mat);mesh.position.fromArray(p.position||[0,0,0]);mesh.rotation.set(...(p.rotation||[0,0,0]));mesh.scale.set(...(p.scale||[1,1,1]));ship.add(mesh);}ship.scale.setScalar(.24);return true;}
+function applyShipBlueprint(bp){if(!bp||!Array.isArray(bp.components)||!bp.components.length)return false;activeShipBlueprint=JSON.parse(JSON.stringify(bp));shipStats=calculateShipStats(bp);ship.clear();pilotSeatCameraMount=null;const colors={hull:0x829bb5,glass:0x48d9f0,triangle:0xd49a55,fuel:0x38a85c,core1:0xd69b32,thruster:0x38b9e5};for(const p of bp.components){if(p.type==="pilotSeat"){const seat=new THREE.Group();const mats=[new THREE.MeshStandardMaterial({color:0x34495e,metalness:.55,roughness:.38}),new THREE.MeshStandardMaterial({color:0x182b3d,roughness:.72}),new THREE.MeshStandardMaterial({color:0x39c9e8,emissive:0x08718e,emissiveIntensity:.8}),new THREE.MeshStandardMaterial({color:0x8da7b9,metalness:.8,roughness:.25})];const part=(w,h,d,x,y,z,mat,ry=0)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w/2,h/2,d/2),mats[mat]);o.position.set(x/2,y/2,z/2);o.rotation.y=ry;seat.add(o)};part(1.35,.22,1.25,0,-.78,.12,0);part(1.18,.18,1.05,0,-.62,.08,1);part(1.28,1.25,.24,0,-.02,.67,0);part(1.12,.95,.12,0,.02,.51,1);part(.22,.55,.72,-.78,-.42,-.12,0);part(.22,.55,.72,.78,-.42,-.12,0);part(.62,.48,.13,0,.56,-.63,0);part(.56,.40,.035,0,.56,-.715,2);part(.52,.48,.13,-.64,.53,-.48,0,.22);part(.46,.40,.035,-.64,.53,-.565,2,.22);part(.52,.48,.13,.64,.53,-.48,0,-.22);part(.46,.40,.035,.64,.53,-.565,2,-.22);part(1.42,.13,.12,0,.91,-.64,3);part(1.28,.055,.025,0,.91,-.713,2);seat.position.fromArray(p.position||[0,0,0]);seat.rotation.set(...(p.rotation||[0,0,0]));seat.scale.set(...(p.scale||[2,2,2]));const cameraMount=new THREE.Object3D();cameraMount.name="PilotCameraMount";cameraMount.position.set(0,0.55,0.05);seat.add(cameraMount);ship.add(seat);pilotSeatCameraMount=cameraMount;continue;}if(!(p.type in colors))continue;const mat=new THREE.MeshStandardMaterial({color:colors[p.type],metalness:.5,roughness:.38,transparent:p.type==="glass",opacity:p.type==="glass"?.42:1});const mesh=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),mat);mesh.position.fromArray(p.position||[0,0,0]);mesh.rotation.set(...(p.rotation||[0,0,0]));mesh.scale.set(...(p.scale||[1,1,1]));ship.add(mesh);}ship.scale.setScalar(.24);return true;}
 // Start outside the enlarged planet and keep the same general approach direction.
 ship.position.set(0, 0, 75);
 scene.add(ship);
@@ -1088,14 +1088,60 @@ mount.addEventListener("pointercancel", stopLook);
 
 const clock = new THREE.Clock();
 const velocity = new THREE.Vector3();
-const cameraOffset = new THREE.Vector3(0, 0.9, 2.8);
-const firstPersonCameraOffset = new THREE.Vector3(0, 0.48, -0.55);
-// Pilot-seat-local eye point: raised above the cushion and moved forward past the cockpit displays.
-const pilotSeatEyeOffset = new THREE.Vector3(0, 0.55, -0.25);
-let shipCameraMode = "third";
+
+// Ship cameras are managed independently from the on-foot camera.
+// First person is mounted to the pilot seat; third person is a separate chase camera.
+const shipCamera = (() => {
+  const thirdPersonOffset = new THREE.Vector3(0, 0.9, 2.8);
+  const fallbackFirstPersonOffset = new THREE.Vector3(0, 0.48, -0.55);
+  const thirdPersonLookOffset = new THREE.Vector3(0, 0, -1.8);
+  const worldUp = new THREE.Vector3(0, 1, 0);
+  const desiredPosition = new THREE.Vector3();
+  const desiredLookTarget = new THREE.Vector3();
+  const seatWorldQuaternion = new THREE.Quaternion();
+  let mode = "third";
+
+  function updateFirstPerson() {
+    ship.updateMatrixWorld(true);
+    if (pilotSeatCameraMount) {
+      pilotSeatCameraMount.updateWorldMatrix(true, false);
+      pilotSeatCameraMount.getWorldPosition(camera.position);
+      pilotSeatCameraMount.getWorldQuaternion(seatWorldQuaternion);
+      camera.quaternion.copy(seatWorldQuaternion);
+    } else {
+      camera.position.copy(ship.position).add(
+        desiredPosition.copy(fallbackFirstPersonOffset).applyQuaternion(ship.quaternion)
+      );
+      camera.quaternion.copy(ship.quaternion);
+    }
+    camera.updateMatrixWorld(true);
+  }
+
+  function updateThirdPerson(dt, snap = false) {
+    ship.updateMatrixWorld(true);
+    desiredPosition.copy(thirdPersonOffset).applyQuaternion(ship.quaternion).add(ship.position);
+    desiredLookTarget.copy(thirdPersonLookOffset).applyQuaternion(ship.quaternion).add(ship.position);
+    if (snap) camera.position.copy(desiredPosition);
+    else camera.position.lerp(desiredPosition, 1 - Math.exp(-4 * Math.max(0, dt)));
+    camera.up.copy(worldUp);
+    camera.lookAt(desiredLookTarget);
+  }
+
+  function update(dt = 0, snap = false) {
+    if (mode === "first") updateFirstPerson();
+    else updateThirdPerson(dt, snap);
+  }
+
+  return {
+    get mode() { return mode; },
+    toggle() { mode = mode === "third" ? "first" : "third"; },
+    update,
+    snap() { update(0, true); }
+  };
+})();
 
 function updateCameraButton() {
-  const firstPerson = shipCameraMode === "first";
+  const firstPerson = shipCamera.mode === "first";
   cameraModeLabel.textContent = firstPerson ? "FIRST PERSON" : "THIRD PERSON";
   cameraButton.setAttribute("aria-label", firstPerson ? "Switch to third-person view" : "Switch to first-person view");
   cameraButton.classList.toggle("active", firstPerson);
@@ -1103,9 +1149,10 @@ function updateCameraButton() {
 
 cameraButton.addEventListener("click", () => {
   if (onFoot) return;
-  shipCameraMode = shipCameraMode === "third" ? "first" : "third";
+  shipCamera.toggle();
   updateCameraButton();
-  setStatus(shipCameraMode === "first" ? "FIRST-PERSON CAMERA" : "THIRD-PERSON CAMERA");
+  shipCamera.snap();
+  setStatus(shipCamera.mode === "first" ? "FIRST-PERSON CAMERA" : "THIRD-PERSON CAMERA");
 });
 updateCameraButton();
 const planetCenter = new THREE.Vector3();
@@ -1519,29 +1566,7 @@ function animate() {
     miningStatusLabel.textContent = "MINING UNAVAILABLE · BOARD SHIP";
   }
   exitButton.hidden = !landed || onFoot;
-  if (!onFoot) {
-    const firstPerson = shipCameraMode === "first";
-    if (firstPerson && pilotSeatCameraAnchor) {
-      ship.updateMatrixWorld(true);
-      const desiredCamera = pilotSeatCameraAnchor.localToWorld(pilotSeatEyeOffset.clone());
-      const seatWorldQuaternion = pilotSeatCameraAnchor.getWorldQuaternion(new THREE.Quaternion());
-      const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(seatWorldQuaternion);
-      camera.up.set(0, 1, 0).applyQuaternion(seatWorldQuaternion);
-      camera.position.copy(desiredCamera);
-      camera.lookAt(camera.position.clone().addScaledVector(forward, 30));
-    } else if (firstPerson) {
-      const desiredCamera = ship.position.clone().add(firstPersonCameraOffset.clone().applyQuaternion(ship.quaternion));
-      camera.up.set(0, 1, 0).applyQuaternion(ship.quaternion);
-      const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(ship.quaternion);
-      camera.position.copy(desiredCamera);
-      camera.lookAt(camera.position.clone().addScaledVector(forward, 30));
-    } else {
-      const desiredCamera = ship.position.clone().add(cameraOffset.clone().applyQuaternion(ship.quaternion));
-      camera.up.set(0, 1, 0);
-      camera.position.lerp(desiredCamera, 1 - Math.exp(-4 * dt));
-      camera.lookAt(ship.position.clone().add(new THREE.Vector3(0, 0, -1.8).applyQuaternion(ship.quaternion)));
-    }
-  }
+  if (!onFoot) shipCamera.update(dt);
 
   activePlanet.rotation.y += dt * 0.025;
   if (activePlanet === planet) atmosphere.rotation.y = planet.rotation.y;
@@ -1791,28 +1816,8 @@ function loadSave(slotNumber) {
   renderStarMap();
   refreshSaveUI();
   refreshDeveloperModeUI();
-  // Snap the chase camera to its normal behind-the-ship position instead of
-  // easing in from the menu or restoring an old first-person look angle.
-  if (!onFoot) {
-    const firstPerson = shipCameraMode === "first";
-    if (firstPerson && pilotSeatCameraAnchor) {
-      ship.updateMatrixWorld(true);
-      camera.position.copy(pilotSeatCameraAnchor.localToWorld(pilotSeatEyeOffset.clone()));
-      const seatWorldQuaternion = pilotSeatCameraAnchor.getWorldQuaternion(new THREE.Quaternion());
-      camera.up.set(0, 1, 0).applyQuaternion(seatWorldQuaternion);
-      const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(seatWorldQuaternion);
-      camera.lookAt(camera.position.clone().addScaledVector(forward, 30));
-    } else if (firstPerson) {
-      camera.position.copy(ship.position).add(firstPersonCameraOffset.clone().applyQuaternion(ship.quaternion));
-      camera.up.set(0, 1, 0).applyQuaternion(ship.quaternion);
-      const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(ship.quaternion);
-      camera.lookAt(camera.position.clone().addScaledVector(forward, 30));
-    } else {
-      camera.position.copy(ship.position).add(cameraOffset.clone().applyQuaternion(ship.quaternion));
-      camera.up.set(0, 1, 0);
-      camera.lookAt(ship.position.clone().add(new THREE.Vector3(0, 0, -1.8).applyQuaternion(ship.quaternion)));
-    }
-  }
+  // Reposition using the same camera controller used during normal flight.
+  if (!onFoot) shipCamera.snap();
   setStatus("SAVE " + slotNumber + " LOADED");
   gameStarted = true;
   mainMenu.hidden = true;
