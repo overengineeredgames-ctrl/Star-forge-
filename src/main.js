@@ -1151,7 +1151,8 @@ cameraButton.addEventListener("click", () => {
   if (onFoot) return;
   shipCamera.toggle();
   updateCameraButton();
-  shipCamera.snap();
+  // Enter first person immediately; let third person ease back into its chase position.
+  if (shipCamera.mode === "first") shipCamera.snap();
   setStatus(shipCamera.mode === "first" ? "FIRST-PERSON CAMERA" : "THIRD-PERSON CAMERA");
 });
 updateCameraButton();
