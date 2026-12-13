@@ -1371,7 +1371,6 @@ function animate() {
     const burnRate = boosting ? (boosterPurchased ? 0.55 : 0.9) : verticalThrust > 0 ? 0.65 : ascend ? 0.65 : 0.35;
     fuel = Math.max(0, fuel - burnRate * (shipStats.mass/8) * dt);
     refreshFuelDisplay();
-    refreshFuelDisplay();
   }
   if (fuel <= 0) {
     verticalThrust = 0;
