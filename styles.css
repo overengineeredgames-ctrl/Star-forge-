@@ -398,3 +398,5 @@ html,body,#game{height:100%;height:100dvh;min-height:0}
 .faction-entry small{color:#7793ac;font-size:8px;letter-spacing:.08em}
 .faction-entry a{display:inline-block;margin-top:9px;color:#8bd4ff;font-size:8px;font-weight:900;letter-spacing:.1em}
 @media(max-width:420px){.settings-card,.faction-card{padding:20px 14px}.faction-card{max-height:calc(100dvh - 20px)}}
+
+#ship-picker .save-selector-card{border-color:#397da3}#ship-picker-builder{width:100%;margin-top:14px}#ship-builder-button{border:1px solid #4c8eae;background:linear-gradient(135deg,#123c56,#0a2034);color:#bdeeff}
