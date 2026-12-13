@@ -8,6 +8,8 @@ const loading = document.querySelector("#loading");
 const landingButton = document.querySelector("#landing-assist");
 const exitButton = document.querySelector("#exit-ship");
 const enterButton = document.querySelector("#enter-ship");
+const cameraButton = document.querySelector("#camera-toggle");
+const cameraModeLabel = document.querySelector("#camera-mode-label");
 const hint = document.querySelector("#hint");
 const mainMenu = document.querySelector("#main-menu");
 const singlePlayerButton = document.querySelector("#single-player");
@@ -1086,6 +1088,23 @@ mount.addEventListener("pointercancel", stopLook);
 const clock = new THREE.Clock();
 const velocity = new THREE.Vector3();
 const cameraOffset = new THREE.Vector3(0, 0.9, 2.8);
+const firstPersonCameraOffset = new THREE.Vector3(0, 0.48, -0.55);
+let shipCameraMode = "third";
+
+function updateCameraButton() {
+  const firstPerson = shipCameraMode === "first";
+  cameraModeLabel.textContent = firstPerson ? "FIRST PERSON" : "THIRD PERSON";
+  cameraButton.setAttribute("aria-label", firstPerson ? "Switch to third-person view" : "Switch to first-person view");
+  cameraButton.classList.toggle("active", firstPerson);
+}
+
+cameraButton.addEventListener("click", () => {
+  if (onFoot) return;
+  shipCameraMode = shipCameraMode === "third" ? "first" : "third";
+  updateCameraButton();
+  setStatus(shipCameraMode === "first" ? "FIRST-PERSON CAMERA" : "THIRD-PERSON CAMERA");
+});
+updateCameraButton();
 const planetCenter = new THREE.Vector3();
 activePlanet.getWorldPosition(planetCenter);
 let speed = 0;
@@ -1497,9 +1516,20 @@ function animate() {
     miningStatusLabel.textContent = "MINING UNAVAILABLE · BOARD SHIP";
   }
   exitButton.hidden = !landed || onFoot;
-  const desiredCamera = ship.position.clone().add(cameraOffset.clone().applyQuaternion(ship.quaternion));
-  camera.position.lerp(desiredCamera, 1 - Math.exp(-4 * dt));
-  camera.lookAt(ship.position.clone().add(new THREE.Vector3(0, 0, -1.8).applyQuaternion(ship.quaternion)));
+  if (!onFoot) {
+    const firstPerson = shipCameraMode === "first";
+    const localOffset = firstPerson ? firstPersonCameraOffset : cameraOffset;
+    const desiredCamera = ship.position.clone().add(localOffset.clone().applyQuaternion(ship.quaternion));
+    camera.position.lerp(desiredCamera, 1 - Math.exp((firstPerson ? -10 : -4) * dt));
+    if (firstPerson) {
+      camera.up.set(0, 1, 0).applyQuaternion(ship.quaternion);
+      const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(ship.quaternion);
+      camera.lookAt(camera.position.clone().addScaledVector(forward, 30));
+    } else {
+      camera.up.set(0, 1, 0);
+      camera.lookAt(ship.position.clone().add(new THREE.Vector3(0, 0, -1.8).applyQuaternion(ship.quaternion)));
+    }
+  }
 
   activePlanet.rotation.y += dt * 0.025;
   if (activePlanet === planet) atmosphere.rotation.y = planet.rotation.y;
@@ -1752,9 +1782,17 @@ function loadSave(slotNumber) {
   // Snap the chase camera to its normal behind-the-ship position instead of
   // easing in from the menu or restoring an old first-person look angle.
   if (!onFoot) {
-    camera.position.copy(ship.position).add(cameraOffset.clone().applyQuaternion(ship.quaternion));
-    camera.up.set(0, 1, 0);
-    camera.lookAt(ship.position.clone().add(new THREE.Vector3(0, 0, -1.8).applyQuaternion(ship.quaternion)));
+    const firstPerson = shipCameraMode === "first";
+    const localOffset = firstPerson ? firstPersonCameraOffset : cameraOffset;
+    camera.position.copy(ship.position).add(localOffset.clone().applyQuaternion(ship.quaternion));
+    if (firstPerson) {
+      camera.up.set(0, 1, 0).applyQuaternion(ship.quaternion);
+      const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(ship.quaternion);
+      camera.lookAt(camera.position.clone().addScaledVector(forward, 30));
+    } else {
+      camera.up.set(0, 1, 0);
+      camera.lookAt(ship.position.clone().add(new THREE.Vector3(0, 0, -1.8).applyQuaternion(ship.quaternion)));
+    }
   }
   setStatus("SAVE " + slotNumber + " LOADED");
   gameStarted = true;
