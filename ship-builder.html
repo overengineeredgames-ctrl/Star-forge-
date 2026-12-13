@@ -44,6 +44,7 @@ button.active{background:#126078;border-color:#65dff2}
 <button onclick="selectPart('fuel',this)">🟩 Fuel Block</button>
 <button onclick="selectPart('core1',this)">⚡ Core I (2×2)</button>
 <button onclick="selectPart('thruster',this)">🚀 Thruster Block</button>
+<button onclick="selectPart('pilotSeat',this)">🪑 Pilot Seat (2×2)</button>
 <button id="modeButton" onclick="toggleMode()">Mode: BUILD</button>
 <button onclick="enterTestMode()">▶ TEST SHIP</button>
 <button onclick="removeSelected()">Remove</button>
@@ -86,17 +87,74 @@ const thrusterMaterials=[
  new THREE.MeshStandardMaterial({color:0x263746,metalness:.7,roughness:.25}),
  new THREE.MeshStandardMaterial({color:0x38b9e5,emissive:0x125577,metalness:.5,roughness:.25})
 ];
-const dimensions={hull:[1,1,1],glass:[1,1,1],triangle:[1,1,1],fuel:[1,1,1],core1:[2,1,2],thruster:[1,1,1]};
-const labels={hull:"Hull Block",glass:"Glass Block",triangle:"Triangle Block",fuel:"Fuel Block",core1:"Core I",thruster:"Thruster Block"};
+const dimensions={hull:[1,1,1],glass:[1,1,1],triangle:[1,1,1],fuel:[1,1,1],core1:[2,1,2],thruster:[1,1,1],pilotSeat:[2,2,2]};
+const labels={hull:"Hull Block",glass:"Glass Block",triangle:"Triangle Block",fuel:"Fuel Block",core1:"Core I",thruster:"Thruster Block",pilotSeat:"Pilot Seat"};
 let selectedType="hull",selectedMesh=null,objects=[],history=[],placementMode="build",testMode=false;
 let angle=Math.PI/4,elevation=.55,distance=14;
 const cameraTarget=new THREE.Vector3(0,0,0);
 function updateCamera(){camera.position.set(cameraTarget.x+distance*Math.cos(elevation)*Math.sin(angle),cameraTarget.y+distance*Math.sin(elevation),cameraTarget.z+distance*Math.cos(elevation)*Math.cos(angle));camera.lookAt(cameraTarget)}
+
+function createPilotSeatGeometry(){
+ const parts=[];
+ function addBox(w,h,d,x,y,z,material,rotationY=0){
+  const g=new THREE.BoxGeometry(w,h,d);
+  const q=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),rotationY);
+  g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),q,new THREE.Vector3(1,1,1)));
+  parts.push({g,material});
+ }
+ addBox(1.35,.22,1.25,0,-.78,.12,0);
+ addBox(1.18,.18,1.05,0,-.62,.08,1);
+ addBox(1.28,1.25,.24,0,-.02,.67,0);
+ addBox(1.12,.95,.12,0,.02,.51,1);
+ addBox(.22,.55,.72,-.78,-.42,-.12,0);
+ addBox(.22,.55,.72,.78,-.42,-.12,0);
+ addBox(.2,.13,.68,-.78,-.13,-.14,1);
+ addBox(.2,.13,.68,.78,-.13,-.14,1);
+ addBox(.42,.28,.42,0,-.88,.12,3);
+ addBox(.18,.18,.18,0,-.92,.12,3);
+ // Center display faces forward; side displays angle inward toward the pilot.
+ addBox(.62,.48,.13,0,.56,-.63,0);
+ addBox(.56,.40,.035,0,.56,-.715,2);
+ addBox(.52,.48,.13,-.64,.53,-.48,0,.22);
+ addBox(.46,.40,.035,-.64,.53,-.565,2,.22);
+ addBox(.52,.48,.13,.64,.53,-.48,0,-.22);
+ addBox(.46,.40,.035,.64,.53,-.565,2,-.22);
+ // Single thin main status bar above the center panel.
+ addBox(1.42,.13,.12,0,.91,-.64,3);
+ addBox(1.28,.055,.025,0,.91,-.713,2);
+ const positions=[],normals=[],indices=[],groups=[];
+ let vertexOffset=0,indexOffset=0;
+ for(const p of parts){
+  const pos=p.g.attributes.position,norm=p.g.attributes.normal,idx=p.g.index;
+  for(let i=0;i<pos.count;i++){
+   positions.push(pos.getX(i),pos.getY(i),pos.getZ(i));
+   normals.push(norm.getX(i),norm.getY(i),norm.getZ(i));
+  }
+  const start=indexOffset;
+  if(idx){for(let i=0;i<idx.count;i++)indices.push(idx.getX(i)+vertexOffset);indexOffset+=idx.count;}
+  else{for(let i=0;i<pos.count;i++)indices.push(i+vertexOffset);indexOffset+=pos.count;}
+  groups.push({start,count:indexOffset-start,materialIndex:p.material});
+  vertexOffset+=pos.count;p.g.dispose();
+ }
+ const out=new THREE.BufferGeometry();
+ out.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
+ out.setAttribute("normal",new THREE.Float32BufferAttribute(normals,3));
+ out.setIndex(indices);groups.forEach(g=>out.addGroup(g.start,g.count,g.materialIndex));
+ out.computeBoundingSphere();return out;
+}
 function createGeometry(type){
+ if(type==="pilotSeat")return createPilotSeatGeometry();
  if(type==="triangle"){const g=new THREE.BufferGeometry();const v=new Float32Array([-.5,-.5,.5,.5,-.5,.5,-.5,.5,.5,-.5,-.5,-.5,.5,-.5,-.5,-.5,.5,-.5]);g.setAttribute("position",new THREE.BufferAttribute(v,3));g.setIndex([0,1,2,3,5,4,0,3,4,0,4,1,1,4,5,1,5,2,2,5,3,2,3,0]);g.computeVertexNormals();return g}return new THREE.BoxGeometry(1,1,1)
 }
 function snapshot(){history.push(objects.map(o=>({type:o.userData.type,position:o.position.toArray(),rotation:o.rotation.toArray(),scale:o.scale.toArray()})));if(history.length>50)history.shift()}
-function addBlock(type,position){const material=type==="thruster"?thrusterMaterials:materials[type];const mesh=new THREE.Mesh(createGeometry(type),material);mesh.position.copy(position);mesh.scale.set(...dimensions[type]);mesh.userData.type=type;scene.add(mesh);objects.push(mesh);return mesh}
+function addBlock(type,position){
+ const seatMaterials=[
+  new THREE.MeshStandardMaterial({color:0x34495e,metalness:.55,roughness:.38}),
+  new THREE.MeshStandardMaterial({color:0x182b3d,metalness:.15,roughness:.72}),
+  new THREE.MeshStandardMaterial({color:0x39c9e8,emissive:0x08718e,emissiveIntensity:.8,metalness:.25,roughness:.22}),
+  new THREE.MeshStandardMaterial({color:0x8da7b9,metalness:.8,roughness:.25})
+ ];
+ const material=type==="thruster"?thrusterMaterials:(type==="pilotSeat"?seatMaterials:materials[type]);const mesh=new THREE.Mesh(createGeometry(type),material);mesh.position.copy(position);mesh.scale.set(...dimensions[type]);mesh.userData.type=type;scene.add(mesh);objects.push(mesh);return mesh}
 const highlight=new THREE.BoxHelper(new THREE.Mesh(),0x65dff2);highlight.visible=false;scene.add(highlight);
 const gizmo=new THREE.Group();scene.add(gizmo);const gizmoHandles=[];const axisColors={x:0xff4444,y:0x44ee77,z:0x4488ff};
 function createArrow(axisName,direction,color){const material=new THREE.MeshBasicMaterial({color,depthTest:false});const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.65,8),material);shaft.position.copy(direction.clone().multiplyScalar(.48));shaft.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),direction);const head=new THREE.Mesh(new THREE.ConeGeometry(.13,.3,10),material);head.position.copy(direction.clone().multiplyScalar(.85));head.quaternion.copy(shaft.quaternion);[shaft,head].forEach(part=>{part.userData.axis=axisName;part.renderOrder=10;gizmo.add(part);gizmoHandles.push(part)});const target=new THREE.Mesh(new THREE.SphereGeometry(.22,8,8),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));target.position.copy(direction.clone().multiplyScalar(.85));target.userData.axis=axisName;gizmo.add(target);gizmoHandles.push(target)}
