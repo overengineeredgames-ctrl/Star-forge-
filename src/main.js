@@ -824,6 +824,8 @@ for (const side of [-1, 1]) {
   ship.add(engine);
 }
 ship.scale.setScalar(0.24);
+const starterShipTemplate=ship.clone(true);
+function restoreStarterShip(){ship.clear();starterShipTemplate.children.forEach(child=>ship.add(child.clone(true)));ship.scale.setScalar(.24);activeShipBlueprint=null;shipStats={mass:8,maxSpeed:18,acceleration:7,fuelCapacity:100,counts:{thruster:0,fuel:0}};}
 function calculateShipStats(bp){const counts={hull:0,glass:0,triangle:0,fuel:0,core1:0,thruster:0};for(const p of bp?.components||[])if(Object.hasOwn(counts,p.type))counts[p.type]++;const mass=Math.max(1,counts.hull+counts.glass*.7+counts.triangle*.8+counts.fuel*1.5+counts.core1*3+counts.thruster*2);return{mass,maxSpeed:THREE.MathUtils.clamp(14+counts.thruster*6-Math.max(0,mass-8)*.35,10,70),acceleration:THREE.MathUtils.clamp(4+counts.thruster*2.5/Math.max(.7,mass/5),1.5,18),fuelCapacity:100+counts.fuel*125,counts};}
 function applyShipBlueprint(bp){if(!bp||!Array.isArray(bp.components)||!bp.components.length)return false;activeShipBlueprint=JSON.parse(JSON.stringify(bp));shipStats=calculateShipStats(bp);ship.clear();const colors={hull:0x829bb5,glass:0x48d9f0,triangle:0xd49a55,fuel:0x38a85c,core1:0xd69b32,thruster:0x38b9e5};for(const p of bp.components){if(!(p.type in colors))continue;const mat=new THREE.MeshStandardMaterial({color:colors[p.type],metalness:.5,roughness:.38,transparent:p.type==="glass",opacity:p.type==="glass"?.42:1});const m=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),mat);m.position.fromArray(p.position||[0,0,0]);m.rotation.set(...(p.rotation||[0,0,0]));m.scale.set(...(p.scale||[1,1,1]));ship.add(m);}ship.scale.setScalar(.24);return true;}
 // Start outside the enlarged planet and keep the same general approach direction.
@@ -1666,7 +1668,7 @@ function loadSave(slotNumber) {
     system.planetMesh.position.set(Math.sin(system.angle)*system.orbitRadius,0,Math.cos(system.angle)*system.orbitRadius);
   });
   activePlanet.getWorldPosition(planetCenter);
-  if(snapshot.shipBlueprint) applyShipBlueprint(snapshot.shipBlueprint);
+  if(snapshot.shipBlueprint) applyShipBlueprint(snapshot.shipBlueprint); else restoreStarterShip();
   if (Array.isArray(snapshot.shipPosition) && snapshot.shipPosition.length === 3) ship.position.fromArray(snapshot.shipPosition);
   if (Array.isArray(snapshot.shipQuaternion) && snapshot.shipQuaternion.length === 4) ship.quaternion.fromArray(snapshot.shipQuaternion).normalize();
   fuel = THREE.MathUtils.clamp(Number(snapshot.fuel)||0,0,shipStats.fuelCapacity);
