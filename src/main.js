@@ -1120,20 +1120,18 @@ const shipCamera = (() => {
   function updateThirdPerson(dt, snap = false) {
     ship.updateMatrixWorld(true);
 
-    // The chase camera follows the ship's heading only. It deliberately ignores
-    // pitch and roll so joystick nose movement cannot swing the camera around
-    // the ship or make the horizon tilt.
-    const shipForward = new THREE.Vector3(0, 0, -1).applyQuaternion(ship.quaternion);
-    shipForward.y = 0;
-    if (shipForward.lengthSq() < 0.000001) shipForward.set(0, 0, -1);
-    shipForward.normalize();
-    const headingRotation = new THREE.Quaternion().setFromUnitVectors(
-      new THREE.Vector3(0, 0, -1),
-      shipForward
-    );
+    // Preserve the original default-ship chase-camera behavior, but use the
+    // pilot seat as the camera's reference point instead of the ship center.
+    const followPoint = new THREE.Vector3();
+    if (pilotSeatCameraMount) {
+      pilotSeatCameraMount.updateWorldMatrix(true, false);
+      pilotSeatCameraMount.getWorldPosition(followPoint);
+    } else {
+      followPoint.copy(ship.position);
+    }
 
-    desiredPosition.copy(thirdPersonOffset).applyQuaternion(headingRotation).add(ship.position);
-    desiredLookTarget.copy(thirdPersonLookOffset).applyQuaternion(headingRotation).add(ship.position);
+    desiredPosition.copy(thirdPersonOffset).applyQuaternion(ship.quaternion).add(followPoint);
+    desiredLookTarget.copy(thirdPersonLookOffset).applyQuaternion(ship.quaternion).add(followPoint);
 
     if (snap) camera.position.copy(desiredPosition);
     else camera.position.lerp(desiredPosition, 1 - Math.exp(-4 * Math.max(0, dt)));
