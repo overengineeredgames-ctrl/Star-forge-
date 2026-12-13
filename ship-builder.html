@@ -11,13 +11,13 @@ header{height:43px;padding:5px 12px;background:#142337;border-bottom:1px solid #
 header strong{color:#65dff2;letter-spacing:2px;font-size:16px}
 header small{display:block;color:#9db5ca;margin-top:2px;font-size:9px}
 #scene{position:absolute;top:43px;bottom:53px;left:0;right:0}
-#toolbar{position:absolute;z-index:5;top:51px;left:7px;width:116px;display:grid;gap:5px}
+#toolbar{position:fixed;z-index:40;left:5px;right:5px;bottom:5px;height:43px;display:flex;flex-wrap:nowrap;align-items:stretch;gap:6px;overflow-x:auto;overflow-y:hidden;padding:2px 2px 5px;background:#0b1725ed;border:1px solid #29445c;border-radius:10px;scrollbar-width:thin;touch-action:pan-x}#toolbar button{flex:0 0 auto;min-width:94px;white-space:nowrap;font-size:10px;padding:7px 9px}#toolbar::-webkit-scrollbar{height:4px}#toolbar::-webkit-scrollbar-thumb{background:#45647e;border-radius:4px}
 button{padding:7px 3px;background:#203950;color:white;border:1px solid #45647e;border-radius:8px;font-size:10px;cursor:pointer;touch-action:manipulation}
 button.active{background:#126078;border-color:#65dff2}
-#tools{position:absolute;z-index:10;bottom:4px;left:5px;right:5px;display:flex;gap:5px}
-#tools button{flex:1;min-width:0;font-size:9px;padding:7px 2px}
-#status{position:absolute;z-index:5;top:51px;right:7px;background:#142337ee;border:1px solid #38516b;padding:6px;border-radius:8px;font-size:9px;color:#b9d5e9;line-height:1.5;pointer-events:none}
-#instructions{position:absolute;z-index:5;top:155px;right:7px;color:#91aabe;background:#142337dd;border-radius:7px;padding:7px;font-size:8px;pointer-events:none}
+#tools{display:none}
+#tools button{display:none}
+#status{display:none;position:absolute;z-index:5;top:51px;right:7px;background:#142337ee;border:1px solid #38516b;padding:6px;border-radius:8px;font-size:9px;color:#b9d5e9;line-height:1.5;pointer-events:none}
+#instructions{display:none;position:absolute;z-index:5;top:155px;right:7px;color:#91aabe;background:#142337dd;border-radius:7px;padding:7px;font-size:8px;pointer-events:none}
 .control-pad{position:fixed;z-index:50;bottom:70px;width:76px;height:76px;border:2px solid #65dff2;border-radius:16px;background:#142b40f5;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#75dff5;touch-action:none;pointer-events:auto;box-shadow:0 4px 16px #000b}
 #movePad{left:12px}
 #cameraPad{right:12px}
@@ -46,14 +46,17 @@ button.active{background:#126078;border-color:#65dff2}
 <button onclick="selectPart('thruster',this)">🚀 Thruster Block</button>
 <button id="modeButton" onclick="toggleMode()">Mode: BUILD</button>
 <button onclick="enterTestMode()">▶ TEST SHIP</button>
+<button onclick="removeSelected()">Remove</button>
+<button onclick="saveShip()">Save Ship</button>
 </div>
 <div id="status">Selected: Hull Block</div>
 <div id="instructions">Tap to build/select<br>Drag arrows to resize<br>Use pads to navigate</div>
+<div id="topActions" style="position:fixed;z-index:45;top:51px;right:7px;display:flex;gap:5px;background:#142337ed;padding:5px;border:1px solid #38516b;border-radius:9px">
+<button onclick="rotateSelected('x')">↻ X</button><button onclick="rotateSelected('y')">↻ Y</button><button onclick="rotateSelected('z')">↻ Z</button><button onclick="undo()">Undo</button>
+</div>
 <div id="movePad" class="control-pad"><div class="pad-icon">✥</div><small>NAVIGATION</small></div>
 <div id="cameraPad" class="control-pad"><div class="pad-icon">📷</div><small>CAMERA</small></div>
-<div id="tools">
-<button onclick="rotateSelected('x')">Rotate X</button><button onclick="rotateSelected('y')">Rotate Y</button><button onclick="rotateSelected('z')">Rotate Z</button><button onclick="removeSelected()">Remove</button><button onclick="undo()">Undo</button><button onclick="saveShip()">Save Ship</button>
-</div>
+<div id="tools"></div>
 <div id="testHud"><button onclick="exitTestMode()">← RETURN TO BUILDER</button><div id="testInfo">TEST FLIGHT · NAVIGATION PAD TO MOVE · CAMERA PAD TO LOOK</div></div>
 <div id="rotateWarning"><div class="warning-content"><div class="warning-icon">📱 ↻</div><h2>STARFORGE</h2><p>Please rotate your phone sideways to use the Ship Builder.</p></div></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
