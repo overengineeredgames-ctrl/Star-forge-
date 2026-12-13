@@ -1090,6 +1090,8 @@ const clock = new THREE.Clock();
 const velocity = new THREE.Vector3();
 const cameraOffset = new THREE.Vector3(0, 0.9, 2.8);
 const firstPersonCameraOffset = new THREE.Vector3(0, 0.48, -0.55);
+// Pilot-seat-local eye point: raised above the cushion and moved forward past the cockpit displays.
+const pilotSeatEyeOffset = new THREE.Vector3(0, 0.85, -1.05);
 let shipCameraMode = "third";
 
 function updateCameraButton() {
@@ -1521,7 +1523,7 @@ function animate() {
     const firstPerson = shipCameraMode === "first";
     if (firstPerson && pilotSeatCameraAnchor) {
       ship.updateMatrixWorld(true);
-      const desiredCamera = pilotSeatCameraAnchor.localToWorld(new THREE.Vector3(0, 0.35, -0.12));
+      const desiredCamera = pilotSeatCameraAnchor.localToWorld(pilotSeatEyeOffset.clone());
       const seatWorldQuaternion = pilotSeatCameraAnchor.getWorldQuaternion(new THREE.Quaternion());
       const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(seatWorldQuaternion);
       camera.up.set(0, 1, 0).applyQuaternion(seatWorldQuaternion);
@@ -1795,7 +1797,7 @@ function loadSave(slotNumber) {
     const firstPerson = shipCameraMode === "first";
     if (firstPerson && pilotSeatCameraAnchor) {
       ship.updateMatrixWorld(true);
-      camera.position.copy(pilotSeatCameraAnchor.localToWorld(new THREE.Vector3(0, 0.35, -0.12)));
+      camera.position.copy(pilotSeatCameraAnchor.localToWorld(pilotSeatEyeOffset.clone()));
       const seatWorldQuaternion = pilotSeatCameraAnchor.getWorldQuaternion(new THREE.Quaternion());
       camera.up.set(0, 1, 0).applyQuaternion(seatWorldQuaternion);
       const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(seatWorldQuaternion);
