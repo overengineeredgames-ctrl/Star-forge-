@@ -17,6 +17,8 @@ const saveSelector = document.querySelector("#save-selector");
 const saveSlotList = document.querySelector("#save-slot-list");
 const saveSelectorBack = document.querySelector("#save-selector-back");
 const saveGameButton = document.querySelector("#save-game-button");
+const shipBuilderButton=document.querySelector("#ship-builder-button"),shipPicker=document.querySelector("#ship-picker"),shipPickerList=document.querySelector("#ship-picker-list"),shipPickerBuilder=document.querySelector("#ship-picker-builder"),shipPickerBack=document.querySelector("#ship-picker-back");let pendingNewSaveSlot=null;
+shipBuilderButton.onclick=()=>location.href="./ship-builder.html";shipPickerBuilder.onclick=()=>location.href="./ship-builder.html";shipPickerBack.onclick=()=>{shipPicker.hidden=true;saveSelector.hidden=false};
 
 singlePlayerButton.addEventListener("click", () => {
   renderSaveSlots();
@@ -794,6 +796,8 @@ buyWarpCoreButton.addEventListener("click", () => {
 });
 
 
+let activeShipBlueprint=null;
+let shipStats={mass:8,maxSpeed:18,acceleration:7,fuelCapacity:100,counts:{thruster:0,fuel:0}};
 const ship = new THREE.Group();
 const hull = new THREE.Mesh(
   new THREE.ConeGeometry(0.72, 3.3, 5),
@@ -824,6 +828,8 @@ for (const side of [-1, 1]) {
   ship.add(engine);
 }
 ship.scale.setScalar(0.24);
+function calculateShipStats(bp){const counts={hull:0,glass:0,triangle:0,fuel:0,core1:0,thruster:0};for(const p of bp?.components||[])if(Object.hasOwn(counts,p.type))counts[p.type]++;const mass=Math.max(1,counts.hull+counts.glass*.7+counts.triangle*.8+counts.fuel*1.5+counts.core1*3+counts.thruster*2);return{mass,maxSpeed:THREE.MathUtils.clamp(14+counts.thruster*6-Math.max(0,mass-8)*.35,10,70),acceleration:THREE.MathUtils.clamp(4+counts.thruster*2.5/Math.max(.7,mass/5),1.5,18),fuelCapacity:100+counts.fuel*125,counts};}
+function applyShipBlueprint(bp){if(!bp||!Array.isArray(bp.components)||!bp.components.length)return false;activeShipBlueprint=JSON.parse(JSON.stringify(bp));shipStats=calculateShipStats(bp);ship.clear();const colors={hull:0x829bb5,glass:0x48d9f0,triangle:0xd49a55,fuel:0x38a85c,core1:0xd69b32,thruster:0x38b9e5};for(const p of bp.components){if(!(p.type in colors))continue;const mat=new THREE.MeshStandardMaterial({color:colors[p.type],metalness:.5,roughness:.38,transparent:p.type==="glass",opacity:p.type==="glass"?.42:1});const m=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),mat);m.position.fromArray(p.position||[0,0,0]);m.rotation.set(...(p.rotation||[0,0,0]));m.scale.set(...(p.scale||[1,1,1]));ship.add(m);}ship.scale.setScalar(.24);return true;}
 // Start outside the enlarged planet and keep the same general approach direction.
 ship.position.set(0, 0, 75);
 scene.add(ship);
@@ -1376,9 +1382,11 @@ function animate() {
 
   // Slider is a conventional forward throttle: 0 = idle, 100 = full forward.
   if (verticalThrust > 0 && fuel > 0) {
-    speed = THREE.MathUtils.damp(speed, verticalThrust * (boosting ? (boosterPurchased ? 42 : 32) : 18), 2.8, dt);
+    const boostMultiplier=boosting?(boosterPurchased?1.5:1.25):1;
+    speed=THREE.MathUtils.damp(speed,verticalThrust*shipStats.maxSpeed*boostMultiplier,shipStats.acceleration,dt);
   } else if (forward && fuel > 0) {
-    speed = Math.min(speed + (boosting ? (boosterPurchased ? 19 : 15) : 7) * dt, boosting ? (boosterPurchased ? 42 : 32) : 18);
+    const boostMultiplier=boosting?(boosterPurchased?1.5:1.25):1;
+    speed=Math.min(speed+shipStats.acceleration*boostMultiplier*dt,shipStats.maxSpeed*boostMultiplier);
   } else if (backward && fuel > 0) {
     speed = Math.max(speed - 12 * dt, -5);
   } else {
@@ -1525,6 +1533,7 @@ function saveSnapshot() {
   return {
     version: 3,
     savedAt: Date.now(),
+    shipBlueprint: activeShipBlueprint ? JSON.parse(JSON.stringify(activeShipBlueprint)) : null,
     activeSystemIndex: Math.max(0, starSystems.findIndex(system => system.planet === activePlanet)),
     shipPosition: ship.position.toArray(),
     shipQuaternion: ship.quaternion.toArray(),
@@ -1598,7 +1607,8 @@ function refreshSaveUI() {
   }
   if (miningActive) miningStatusLabel.textContent = "SCANNING FOR METEORS…";
 }
-function startFreshSave(slotNumber) {
+function startFreshSave(slotNumber, blueprint) {
+  if(!applyShipBlueprint(blueprint)){setStatus("SELECT A VALID SHIP BLUEPRINT");return;}
   activeSaveSlot = slotNumber;
   saveGameButton.textContent = "SAVE " + slotNumber;
   activePlanet = starSystems[0].planet;
@@ -1661,6 +1671,7 @@ function loadSave(slotNumber) {
     system.planetMesh.position.set(Math.sin(system.angle)*system.orbitRadius,0,Math.cos(system.angle)*system.orbitRadius);
   });
   activePlanet.getWorldPosition(planetCenter);
+  if(snapshot.shipBlueprint) applyShipBlueprint(snapshot.shipBlueprint);
   if (Array.isArray(snapshot.shipPosition) && snapshot.shipPosition.length === 3) ship.position.fromArray(snapshot.shipPosition);
   if (Array.isArray(snapshot.shipQuaternion) && snapshot.shipQuaternion.length === 4) ship.quaternion.fromArray(snapshot.shipQuaternion).normalize();
   fuel = THREE.MathUtils.clamp(Number(snapshot.fuel)||0,0,100);
@@ -1756,6 +1767,8 @@ function loadSave(slotNumber) {
   saveCurrentGame(false);
   return true;
 }
+const SHIP_LIBRARY_KEY="starforge-ship-library-v1";
+function renderShipPicker(){shipPickerList.replaceChildren();let ships=[];try{ships=JSON.parse(localStorage.getItem(SHIP_LIBRARY_KEY)||"[]")}catch{}if(!Array.isArray(ships))ships=[];if(!ships.length){const p=document.createElement("p");p.className="faction-empty";p.textContent="Your hangar is empty. Open Ship Builder, create a ship, and save it with a name.";shipPickerList.append(p);return;}ships.forEach(bp=>{const row=document.createElement("div");row.className="save-slot";const b=document.createElement("button");b.type="button";b.className="save-slot-main";const title=document.createElement("strong"),detail=document.createElement("span");title.textContent=bp.name;const st=calculateShipStats(bp);detail.textContent="MAX SPEED "+Math.round(st.maxSpeed)+" · ACCEL "+st.acceleration.toFixed(1)+" · FUEL "+st.fuelCapacity;b.append(title,detail);b.onclick=()=>{shipPicker.hidden=true;startFreshSave(pendingNewSaveSlot,bp)};row.append(b);shipPickerList.append(row)})}
 function renderSaveSlots() {
   saveSlotList.replaceChildren();
   const slots = readSaveSlots();
@@ -1771,7 +1784,7 @@ function renderSaveSlots() {
     const detail = document.createElement("span");
     detail.textContent = saved ? "LAST SAVED · " + new Date(saved.savedAt || Date.now()).toLocaleString() + " · TAP TO LOAD" : "EMPTY SLOT · START NEW GAME";
     main.append(title,detail);
-    main.addEventListener("click", () => saved ? loadSave(slot) : startFreshSave(slot));
+    main.addEventListener("click",()=>{if(saved){loadSave(slot)}else{pendingNewSaveSlot=slot;renderShipPicker();saveSelector.hidden=true;shipPicker.hidden=false;}});
     row.append(main);
     if (saved) {
       const remove = document.createElement("button");
