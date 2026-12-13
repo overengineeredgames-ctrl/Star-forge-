@@ -659,9 +659,7 @@ function renderStarMap() {
         return;
       }
       fuel -= warpFuelCost;
-      fuelValue.textContent = Math.ceil(fuel) + "%";
-      fuelFill.style.width = fuel + "%";
-      shopFuelValue.textContent = Math.ceil(fuel) + "%";
+      refreshFuelDisplay();
       visitedSystems.add(system.name);
       updateMissionProgress();
       activePlanet = system.planet;
@@ -700,7 +698,7 @@ inventoryButton.addEventListener("click", () => {
     starMapPanel.hidden = true;
     showShopTab("sell");
     updateSellUI();
-    shopFuelValue.textContent = Math.ceil(fuel) + "%";
+    shopFuelValue.textContent = Math.ceil(fuelPercent()) + "%";
   }
 });
 closeInventory.addEventListener("click", () => { inventoryPanel.hidden = true; });
@@ -724,7 +722,7 @@ function showShopTab(tab) {
   buyView.hidden = selling;
   sellTab.classList.toggle("active", selling);
   buyTab.classList.toggle("active", !selling);
-  shopFuelValue.textContent = Math.ceil(fuel) + "%";
+  shopFuelValue.textContent = Math.ceil(fuelPercent()) + "%";
 }
 sellTab.addEventListener("click", () => showShopTab("sell"));
 buyTab.addEventListener("click", () => showShopTab("buy"));
@@ -740,7 +738,7 @@ sellButton.addEventListener("click", () => {
   sellPreview.textContent = "Sold " + amount + " stone for " + (amount * 2) + " CR.";
 });
 buyFuelButton.addEventListener("click", () => {
-  if (fuel >= 100) {
+  if (fuel >= shipStats.fuelCapacity) {
     buyStatus.textContent = "Your fuel tank is already full.";
     return;
   }
@@ -749,10 +747,8 @@ buyFuelButton.addEventListener("click", () => {
     return;
   }
   credits -= 50;
-  fuel = 100;
-  fuelValue.textContent = "100%";
-  fuelFill.style.width = "100%";
-  shopFuelValue.textContent = "100%";
+  fuel = shipStats.fuelCapacity;
+  refreshFuelDisplay();
   creditValueLabel.textContent = credits.toString();
   buyStatus.textContent = "Fuel tank refilled · 50 CR spent.";
   updateWarpCoreUI();
@@ -984,6 +980,8 @@ const aimStick = document.querySelector("#aim-stick");
 const aimThumb = document.querySelector("#aim-thumb");
 let verticalThrust = 0;
 let fuel = 100;
+function fuelPercent(){return THREE.MathUtils.clamp(fuel/shipStats.fuelCapacity*100,0,100)}
+function refreshFuelDisplay(){const p=fuelPercent();fuelValue.textContent=Math.ceil(p)+"%";fuelFill.style.width=p+"%";shopFuelValue.textContent=Math.ceil(p)+"%";}
 const fuelValue = document.querySelector("#fuel-value");
 const fuelFill = document.querySelector("#fuel-fill");
 let aimPointer = null;
@@ -1369,10 +1367,9 @@ function animate() {
   );
   if (fuel > 0 && poweredFlight) {
     const burnRate = boosting ? (boosterPurchased ? 0.55 : 0.9) : verticalThrust > 0 ? 0.65 : ascend ? 0.65 : 0.35;
-    fuel = Math.max(0, fuel - burnRate * dt);
-    fuelValue.textContent = Math.ceil(fuel) + "%";
-    fuelFill.style.width = fuel + "%";
-    shopFuelValue.textContent = Math.ceil(fuel) + "%";
+    fuel = Math.max(0, fuel - burnRate * (shipStats.mass/8) * dt);
+    refreshFuelDisplay();
+    refreshFuelDisplay();
   }
   if (fuel <= 0) {
     verticalThrust = 0;
@@ -1575,9 +1572,7 @@ function saveCurrentGame(showMessage = true) {
   }
 }
 function refreshSaveUI() {
-  fuelValue.textContent = Math.ceil(fuel) + "%";
-  fuelFill.style.width = fuel + "%";
-  shopFuelValue.textContent = Math.ceil(fuel) + "%";
+  refreshFuelDisplay();
   thrustSlider.value = String(Math.round(verticalThrust * 100));
   thrustValue.textContent = Math.round(verticalThrust * 100) + "%";
   updateSellUI();
@@ -1627,7 +1622,7 @@ function startFreshSave(slotNumber, blueprint) {
   ship.quaternion.copy(defaultOrientation.ori);
   speed = 0; surfaceVelocity = 0; landed = false; onFoot = false;
   landingAssist = false; landingTarget = null; pitchTilt = 0;
-  verticalThrust = 0; fuel = 100; credits = 100; collectedOre = 0; warpCorePurchased = false; boosterPurchased = false; laserPurchased = false;
+  verticalThrust = 0; fuel = shipStats.fuelCapacity; credits = 100; collectedOre = 0; warpCorePurchased = false; boosterPurchased = false; laserPurchased = false;
   developerModeBackup = null;
   if (developerMode) { captureNormalProgress(); applyDeveloperMode(); }
   visitedSystems.clear(); visitedSystems.add("SOLARA"); completedMissions.clear(); activeMission = null;
@@ -1674,7 +1669,7 @@ function loadSave(slotNumber) {
   if(snapshot.shipBlueprint) applyShipBlueprint(snapshot.shipBlueprint);
   if (Array.isArray(snapshot.shipPosition) && snapshot.shipPosition.length === 3) ship.position.fromArray(snapshot.shipPosition);
   if (Array.isArray(snapshot.shipQuaternion) && snapshot.shipQuaternion.length === 4) ship.quaternion.fromArray(snapshot.shipQuaternion).normalize();
-  fuel = THREE.MathUtils.clamp(Number(snapshot.fuel)||0,0,100);
+  fuel = THREE.MathUtils.clamp(Number(snapshot.fuel)||0,0,shipStats.fuelCapacity);
   credits = Math.max(0,Number(snapshot.credits)||0);
   collectedOre = THREE.MathUtils.clamp(Number(snapshot.collectedOre)||0,0,250);
   warpCorePurchased = Boolean(snapshot.warpCorePurchased);
