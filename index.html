@@ -24,6 +24,7 @@
         <p class="menu-tagline">Your universe. Your civilization.</p>
         <div class="menu-buttons">
           <button class="menu-button primary" id="single-player">SINGLE PLAYER</button>
+<button class="menu-button" id="ship-builder-button" type="button">SHIP BUILDER</button>
           <button class="menu-button disabled" type="button" disabled aria-disabled="true">MULTIPLAYER <span>COMING SOON</span></button>
           <button class="menu-button" id="settings-button" type="button">SETTINGS</button>
         </div>
@@ -40,7 +41,8 @@
       </div>
     </section>
 
-    <section id="settings-panel" class="settings-panel" hidden aria-label="Settings">
+    <section id="ship-picker" class="save-selector" hidden aria-label="Choose launch ship"><div class="save-selector-card"><div class="menu-eyebrow">HANGAR REGISTRY</div><h2>SELECT SHIP</h2><p>Choose a ship blueprint to launch into your new universe.</p><div id="ship-picker-list" class="save-slot-list"></div><button id="ship-picker-builder" class="menu-button primary" type="button">OPEN SHIP BUILDER</button><button id="ship-picker-back" class="menu-button save-back" type="button">BACK TO SAVES</button></div></section>
+<section id="settings-panel" class="settings-panel" hidden aria-label="Settings">
       <div class="settings-card">
         <div class="menu-eyebrow">COMMAND CONFIGURATION</div>
         <h2>SETTINGS</h2>
