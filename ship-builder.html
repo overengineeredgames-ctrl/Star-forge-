@@ -1,34 +1,163 @@
-<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>STARFORGE Ship Builder</title><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"}}</script>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>STARFORGE Ship Builder</title>
 <style>
-*{box-sizing:border-box;user-select:none;-webkit-user-select:none}html,body{margin:0;width:100%;height:100%;min-height:100%;overflow:hidden;background:#08111e;color:#eaf7ff;font-family:Arial}body{height:100dvh;min-height:0}header{height:48px;position:absolute;z-index:5;inset:0 0 auto;padding:7px 12px;background:#142337;border-bottom:1px solid #38516b}header b{color:#65dff2;letter-spacing:2px}header small{display:block;color:#91abc4;font-size:9px;margin-top:2px}#view{position:absolute;inset:48px 0 58px;min-width:0;min-height:0;overflow:hidden}#view canvas{display:block;width:100%;height:100%;touch-action:none}#parts{position:absolute;z-index:6;left:8px;top:58px;width:125px;display:grid;gap:5px}button{padding:8px 5px;border:1px solid #45647e;border-radius:7px;background:#203950;color:white;font-size:10px;touch-action:manipulation}button.active{background:#126078;border-color:#65dff2}#actions{position:absolute;z-index:6;left:6px;right:6px;bottom:5px;display:flex;gap:5px}#actions button{flex:1;min-width:0;font-size:9px;padding:9px 2px}#info{position:absolute;z-index:5;right:8px;top:58px;padding:8px;background:#142337dd;border:1px solid #38516b;border-radius:7px;font-size:9px;line-height:1.5;color:#b9d5e9;pointer-events:none}#namebox{position:absolute;z-index:8;inset:0;background:#050d19ed;display:none;place-items:center;padding:20px}#namecard{width:min(360px,100%);padding:22px;border:1px solid #3a6584;border-radius:12px;background:#0c1c2e}#namecard h2{margin:0 0 14px;color:#65dff2;font-size:18px}#shipname{width:100%;padding:12px;border:1px solid #45647e;border-radius:7px;background:#071321;color:white;font-size:14px}#nameactions{display:flex;gap:8px;margin-top:12px}#nameactions button{flex:1}#back{position:absolute;right:10px;top:10px;z-index:10;text-decoration:none;color:#b9d9ed;font-size:10px;padding:8px;border:1px solid #45647e;border-radius:7px;background:#10243a}@media(orientation:portrait) and (max-width:700px){#parts{width:104px;left:5px}#parts button{font-size:9px;padding:7px 2px}#info{right:5px;font-size:8px}}
-</style></head><body>
-<header><b>STARFORGE</b><small>MODULAR SHIP CONSTRUCTION</small></header><a id="back" href="./index.html">← BACK TO GAME</a><div id="view"></div>
-<div id="parts"><button class="active" data-type="hull">■ Hull Block</button><button data-type="glass">▣ Glass Block</button><button data-type="triangle">▲ Triangle Block</button><button data-type="fuel">🟩 Fuel Block</button><button data-type="core1">⚡ Core I · 2×2</button><button data-type="thruster">🚀 Thruster</button><button id="mode">MODE: BUILD</button></div>
-<div id="info">Tap grid to place<br>Tap a block to select<br>Rotate or remove selected</div><div id="actions"><button id="rx">ROTATE X</button><button id="ry">ROTATE Y</button><button id="rz">ROTATE Z</button><button id="remove">REMOVE</button><button id="save">SAVE SHIP</button></div>
-<div id="namebox"><div id="namecard"><h2>NAME YOUR SHIP</h2><input id="shipname" maxlength="32" placeholder="e.g. Starhawk"><div id="nameactions"><button id="cancel">CANCEL</button><button id="confirm" class="active">SAVE TO HANGAR</button></div></div></div>
-<script type="module">
-import * as THREE from "three";
-const root=document.querySelector("#view"),scene=new THREE.Scene();scene.background=new THREE.Color(0x08111e);
-const camera=new THREE.PerspectiveCamera(42,1,.1,500);camera.position.set(9,8,11);
-const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.75));renderer.setSize(Math.max(1,root.clientWidth),Math.max(1,root.clientHeight),false);root.append(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xb8ddff,0x263346,2));const light=new THREE.DirectionalLight(0xffffff,2);light.position.set(5,10,7);scene.add(light);scene.add(new THREE.GridHelper(50,50,0x4b7897,0x29445c));
-const colors={hull:0x829bb5,glass:0x48d9f0,triangle:0xd49a55,fuel:0x38a85c,core1:0xd69b32,thruster:0x38b9e5},dims={hull:[1,1,1],glass:[1,1,1],triangle:[1,1,1],fuel:[1,1,1],core1:[2,1,2],thruster:[1,1,1]};
-let type="hull",mode="build",parts=[],selected=null,angle=.7,elevation=.5,distance=15,last=null;
-const target=new THREE.Vector3(),ray=new THREE.Raycaster(),pointer=new THREE.Vector2(),plane=new THREE.Plane(new THREE.Vector3(0,1,0),0),point=new THREE.Vector3();
-function cameraUpdate(){camera.position.set(target.x+distance*Math.cos(elevation)*Math.sin(angle),target.y+distance*Math.sin(elevation),target.z+distance*Math.cos(elevation)*Math.cos(angle));camera.lookAt(target)}
-function add(t,p){const m=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshStandardMaterial({color:colors[t],metalness:.45,roughness:.38,transparent:t==="glass",opacity:t==="glass"?.45:1}));m.position.copy(p);m.scale.set(...dims[t]);m.userData.type=t;scene.add(m);parts.push(m);return m}
-function select(m){selected=m;document.querySelector("#info").textContent=m?"SELECTED: "+m.userData.type.toUpperCase()+" · ROTATE OR REMOVE":"Tap grid to place · tap a block to select"}
-document.querySelectorAll("[data-type]").forEach(b=>b.onclick=()=>{type=b.dataset.type;document.querySelectorAll("[data-type]").forEach(x=>x.classList.toggle("active",x===b));mode="build";document.querySelector("#mode").textContent="MODE: BUILD"});
-document.querySelector("#mode").onclick=()=>{mode=mode==="build"?"select":"build";document.querySelector("#mode").textContent="MODE: "+mode.toUpperCase()};
-function cast(e){const r=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height*2-1));ray.setFromCamera(pointer,camera)}
-renderer.domElement.addEventListener("pointerdown",e=>{last={x:e.clientX,y:e.clientY}});
-renderer.domElement.addEventListener("pointerup",e=>{if(!last)return;const moved=Math.hypot(e.clientX-last.x,e.clientY-last.y);last=null;if(moved>8)return;cast(e);const hits=ray.intersectObjects(parts);if(hits.length){select(hits[0].object);return}if(mode==="select"){select(null);return}if(!ray.ray.intersectPlane(plane,point))return;const s=dims[type],p=new THREE.Vector3(Math.floor(point.x)+s[0]/2,s[1]/2,Math.floor(point.z)+s[2]/2),box=new THREE.Box3().setFromCenterAndSize(p,new THREE.Vector3(...s));if(parts.some(o=>box.intersectsBox(new THREE.Box3().setFromObject(o))))return;select(add(type,p))});
-renderer.domElement.addEventListener("pointermove",e=>{if(!last)return;const dx=e.clientX-last.x,dy=e.clientY-last.y;if(Math.hypot(dx,dy)>2){angle-=dx*.008;elevation=THREE.MathUtils.clamp(elevation+dy*.008,.1,1.45);last={x:e.clientX,y:e.clientY};cameraUpdate()}});
-for(const [id,a] of [["rx","x"],["ry","y"],["rz","z"]])document.querySelector("#"+id).onclick=()=>{if(selected)selected.rotation[a]+=Math.PI/2};
-document.querySelector("#remove").onclick=()=>{if(!selected)return;scene.remove(selected);parts=parts.filter(p=>p!==selected);select(null)};
-document.querySelector("#save").onclick=()=>{if(!parts.length){alert("Build your ship first.");return}document.querySelector("#namebox").style.display="grid";document.querySelector("#shipname").focus()};
-document.querySelector("#cancel").onclick=()=>document.querySelector("#namebox").style.display="none";
-document.querySelector("#confirm").onclick=()=>{const name=document.querySelector("#shipname").value.trim();if(!name){alert("Enter a ship name.");return}const bp={id:"ship-"+Date.now(),name,createdAt:Date.now(),components:parts.map(p=>({type:p.userData.type,position:p.position.toArray(),rotation:[p.rotation.x,p.rotation.y,p.rotation.z],scale:p.scale.toArray()}))};let lib=[];try{lib=JSON.parse(localStorage.getItem("starforge-ship-library-v1")||"[]")}catch{}if(!Array.isArray(lib))lib=[];lib.push(bp);try{localStorage.setItem("starforge-ship-library-v1",JSON.stringify(lib));document.querySelector("#namebox").style.display="none";alert("Saved "+name+" to your hangar")}catch{alert("Device storage is full; ship could not be saved")}};
-function resize(){const w=Math.max(1,root.clientWidth),h=Math.max(1,root.clientHeight);camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)}const resizeObserver=new ResizeObserver(resize);resizeObserver.observe(root);addEventListener("resize",resize);addEventListener("orientationchange",()=>setTimeout(resize,100));resize();cameraUpdate();(function loop(){requestAnimationFrame(loop);renderer.render(scene,camera)})();
-</script></body></html>
+*{box-sizing:border-box;user-select:none;-webkit-user-select:none}
+body{margin:0;background:#0a111d;color:white;font-family:Arial;overflow:hidden}
+header{height:43px;padding:5px 12px;background:#142337;border-bottom:1px solid #38516b;position:absolute;z-index:10;top:0;left:0;right:0}
+header strong{color:#65dff2;letter-spacing:2px;font-size:16px}
+header small{display:block;color:#9db5ca;margin-top:2px;font-size:9px}
+#scene{position:absolute;top:43px;bottom:53px;left:0;right:0}
+#toolbar{position:absolute;z-index:5;top:51px;left:7px;width:116px;display:grid;gap:5px}
+button{padding:7px 3px;background:#203950;color:white;border:1px solid #45647e;border-radius:8px;font-size:10px;cursor:pointer;touch-action:manipulation}
+button.active{background:#126078;border-color:#65dff2}
+#tools{position:absolute;z-index:10;bottom:4px;left:5px;right:5px;display:flex;gap:5px}
+#tools button{flex:1;min-width:0;font-size:9px;padding:7px 2px}
+#status{position:absolute;z-index:5;top:51px;right:7px;background:#142337ee;border:1px solid #38516b;padding:6px;border-radius:8px;font-size:9px;color:#b9d5e9;line-height:1.5;pointer-events:none}
+#instructions{position:absolute;z-index:5;top:155px;right:7px;color:#91aabe;background:#142337dd;border-radius:7px;padding:7px;font-size:8px;pointer-events:none}
+.control-pad{position:absolute;z-index:20;bottom:61px;width:65px;height:65px;border:2px solid #527b9b;border-radius:14px;background:#142b40ed;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#75dff5;touch-action:none;box-shadow:0 3px 12px #0008}
+#movePad{left:12px}
+#cameraPad{right:12px}
+.pad-icon{font-size:28px;line-height:31px}
+.control-pad small{font-size:8px;letter-spacing:1px;color:#b4d5e9}
+#testHud{display:none;position:absolute;z-index:30;top:51px;left:8px;right:8px;pointer-events:none}
+#testHud button{pointer-events:auto;background:#173a50;border-color:#65dff2;padding:9px 14px;font-size:11px}
+#testInfo{margin-top:7px;display:inline-block;background:#101f30dd;padding:7px 10px;border-radius:7px;font-size:10px;color:#bcecff}
+#rotateWarning{display:none;position:fixed;z-index:1000;inset:0;background:#091321;align-items:center;justify-content:center;text-align:center;padding:25px}
+.warning-content{max-width:300px}
+.warning-icon{font-size:65px;margin-bottom:15px}
+.warning-content h2{color:#65dff2}
+.warning-content p{color:#a9c0d3;line-height:1.6}
+@media (orientation:portrait) and (max-width:700px){#rotateWarning{display:flex}}
+</style>
+</head>
+<body>
+<header><strong>STARFORGE</strong><small>3D MODULAR SHIP BUILDER</small></header>
+<div id="scene"></div>
+<div id="toolbar">
+<button class="active" onclick="selectPart('hull',this)">■ Hull Block</button>
+<button onclick="selectPart('glass',this)">▣ Glass Block</button>
+<button onclick="selectPart('triangle',this)">▲ Triangle Block</button>
+<button onclick="selectPart('fuel',this)">🟩 Fuel Block</button>
+<button onclick="selectPart('core1',this)">⚡ Core I (2×2)</button>
+<button onclick="selectPart('thruster',this)">🚀 Thruster Block</button>
+<button id="modeButton" onclick="toggleMode()">Mode: BUILD</button>
+<button onclick="enterTestMode()">▶ TEST SHIP</button>
+</div>
+<div id="status">Selected: Hull Block</div>
+<div id="instructions">Tap to build/select<br>Drag arrows to resize<br>Use pads to navigate</div>
+<div id="movePad" class="control-pad"><div class="pad-icon">✥</div><small>NAVIGATION</small></div>
+<div id="cameraPad" class="control-pad"><div class="pad-icon">📷</div><small>CAMERA</small></div>
+<div id="tools">
+<button onclick="rotateSelected('x')">Rotate X</button><button onclick="rotateSelected('y')">Rotate Y</button><button onclick="rotateSelected('z')">Rotate Z</button><button onclick="removeSelected()">Remove</button><button onclick="undo()">Undo</button><button onclick="saveShip()">Save Ship</button>
+</div>
+<div id="testHud"><button onclick="exitTestMode()">← RETURN TO BUILDER</button><div id="testInfo">TEST FLIGHT · NAVIGATION PAD TO MOVE · CAMERA PAD TO LOOK</div></div>
+<div id="rotateWarning"><div class="warning-content"><div class="warning-icon">📱 ↻</div><h2>STARFORGE</h2><p>Please rotate your phone sideways to use the Ship Builder.</p></div></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+const container=document.getElementById("scene");
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x0a111d);
+const camera=new THREE.PerspectiveCamera(55,1,.1,2000);
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+renderer.setSize(Math.max(1,container.clientWidth),Math.max(1,container.clientHeight));
+renderer.domElement.style.touchAction="none";container.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xb8ddff,0x263346,2));
+const light=new THREE.DirectionalLight(0xffffff,2);light.position.set(5,10,7);scene.add(light);
+const grid=new THREE.GridHelper(50,50,0x4b7897,0x29445c);scene.add(grid);
+const materials={
+ hull:new THREE.MeshStandardMaterial({color:0x829bb5,metalness:.55,roughness:.4}),
+ glass:new THREE.MeshPhysicalMaterial({color:0x48d9f0,transparent:true,opacity:.35,roughness:.12,metalness:.1,side:THREE.DoubleSide}),
+ triangle:new THREE.MeshStandardMaterial({color:0xd49a55,metalness:.35,roughness:.5,side:THREE.DoubleSide}),
+ fuel:new THREE.MeshStandardMaterial({color:0x38a85c,metalness:.45,roughness:.35}),
+ core1:new THREE.MeshStandardMaterial({color:0xd69b32,metalness:.65,roughness:.3})
+};
+const thrusterMaterials=[
+ new THREE.MeshStandardMaterial({color:0x64798e,metalness:.7,roughness:.3}),
+ new THREE.MeshStandardMaterial({color:0x64798e,metalness:.7,roughness:.3}),
+ new THREE.MeshStandardMaterial({color:0x64798e,metalness:.7,roughness:.3}),
+ new THREE.MeshStandardMaterial({color:0x64798e,metalness:.7,roughness:.3}),
+ new THREE.MeshStandardMaterial({color:0x263746,metalness:.7,roughness:.25}),
+ new THREE.MeshStandardMaterial({color:0x38b9e5,emissive:0x125577,metalness:.5,roughness:.25})
+];
+const dimensions={hull:[1,1,1],glass:[1,1,1],triangle:[1,1,1],fuel:[1,1,1],core1:[2,1,2],thruster:[1,1,1]};
+const labels={hull:"Hull Block",glass:"Glass Block",triangle:"Triangle Block",fuel:"Fuel Block",core1:"Core I",thruster:"Thruster Block"};
+let selectedType="hull",selectedMesh=null,objects=[],history=[],placementMode="build",testMode=false;
+let angle=Math.PI/4,elevation=.55,distance=14;
+const cameraTarget=new THREE.Vector3(0,0,0);
+function updateCamera(){camera.position.set(cameraTarget.x+distance*Math.cos(elevation)*Math.sin(angle),cameraTarget.y+distance*Math.sin(elevation),cameraTarget.z+distance*Math.cos(elevation)*Math.cos(angle));camera.lookAt(cameraTarget)}
+function createGeometry(type){
+ if(type==="triangle"){const g=new THREE.BufferGeometry();const v=new Float32Array([-.5,-.5,.5,.5,-.5,.5,-.5,.5,.5,-.5,-.5,-.5,.5,-.5,-.5,-.5,.5,-.5]);g.setAttribute("position",new THREE.BufferAttribute(v,3));g.setIndex([0,1,2,3,5,4,0,3,4,0,4,1,1,4,5,1,5,2,2,5,3,2,3,0]);g.computeVertexNormals();return g}return new THREE.BoxGeometry(1,1,1)
+}
+function snapshot(){history.push(objects.map(o=>({type:o.userData.type,position:o.position.toArray(),rotation:o.rotation.toArray(),scale:o.scale.toArray()})));if(history.length>50)history.shift()}
+function addBlock(type,position){const material=type==="thruster"?thrusterMaterials:materials[type];const mesh=new THREE.Mesh(createGeometry(type),material);mesh.position.copy(position);mesh.scale.set(...dimensions[type]);mesh.userData.type=type;scene.add(mesh);objects.push(mesh);return mesh}
+const highlight=new THREE.BoxHelper(new THREE.Mesh(),0x65dff2);highlight.visible=false;scene.add(highlight);
+const gizmo=new THREE.Group();scene.add(gizmo);const gizmoHandles=[];const axisColors={x:0xff4444,y:0x44ee77,z:0x4488ff};
+function createArrow(axisName,direction,color){const material=new THREE.MeshBasicMaterial({color,depthTest:false});const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.65,8),material);shaft.position.copy(direction.clone().multiplyScalar(.48));shaft.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),direction);const head=new THREE.Mesh(new THREE.ConeGeometry(.13,.3,10),material);head.position.copy(direction.clone().multiplyScalar(.85));head.quaternion.copy(shaft.quaternion);[shaft,head].forEach(part=>{part.userData.axis=axisName;part.renderOrder=10;gizmo.add(part);gizmoHandles.push(part)});const target=new THREE.Mesh(new THREE.SphereGeometry(.22,8,8),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));target.position.copy(direction.clone().multiplyScalar(.85));target.userData.axis=axisName;gizmo.add(target);gizmoHandles.push(target)}
+[["x",new THREE.Vector3(1,0,0)],["x",new THREE.Vector3(-1,0,0)],["y",new THREE.Vector3(0,1,0)],["y",new THREE.Vector3(0,-1,0)],["z",new THREE.Vector3(0,0,1)],["z",new THREE.Vector3(0,0,-1)]].forEach(a=>createArrow(a[0],a[1],axisColors[a[0]]));gizmo.visible=false;
+function canResize(mesh){return !!mesh&&mesh.userData.type!=="core1"}
+function selectBlock(mesh){selectedMesh=mesh;highlight.visible=!!mesh;gizmo.visible=canResize(mesh);if(mesh)updateGizmo();updateStatus()}
+function updateGizmo(){if(!selectedMesh)return;selectedMesh.updateMatrixWorld(true);highlight.setFromObject(selectedMesh);if(!canResize(selectedMesh)){gizmo.visible=false;return}gizmo.visible=true;gizmo.position.copy(selectedMesh.position);gizmo.quaternion.copy(selectedMesh.quaternion);const d=camera.position.distanceTo(selectedMesh.position);gizmo.scale.setScalar(Math.max(.75,d*.065))}
+function selectPart(type,button){selectedType=type;document.querySelectorAll("#toolbar button").forEach(b=>b.classList.remove("active"));button.classList.add("active");updateStatus()}
+function toggleMode(){placementMode=placementMode==="build"?"select":"build";const b=document.getElementById("modeButton");b.textContent=placementMode==="build"?"Mode: BUILD":"Mode: SELECT";b.classList.toggle("active",placementMode==="select");updateStatus()}
+function snapCenter(value,size){return Math.floor(value)+size/2}
+function snapGroundPosition(p,type){const s=dimensions[type];return new THREE.Vector3(snapCenter(p.x,s[0]),s[1]/2,snapCenter(p.z,s[2]))}
+const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2(),plane=new THREE.Plane(new THREE.Vector3(0,1,0),0),point=new THREE.Vector3();
+function getPointer(event){const r=renderer.domElement.getBoundingClientRect();pointer.x=((event.clientX-r.left)/r.width)*2-1;pointer.y=-((event.clientY-r.top)/r.height)*2+1;raycaster.setFromCamera(pointer,camera)}
+function getFaceDirection(hit){const n=hit.face.normal.clone();n.applyMatrix3(new THREE.Matrix3().getNormalMatrix(hit.object.matrixWorld)).normalize();const x=Math.abs(n.x),y=Math.abs(n.y),z=Math.abs(n.z);if(x>=y&&x>=z)return new THREE.Vector3(Math.sign(n.x),0,0);if(y>=x&&y>=z)return new THREE.Vector3(0,Math.sign(n.y),0);return new THREE.Vector3(0,0,Math.sign(n.z))}
+function isOccupied(candidate){candidate.expandByScalar(-.001);return objects.some(o=>candidate.intersectsBox(new THREE.Box3().setFromObject(o)))}
+function placeBesideBlock(hit){const direction=getFaceDirection(hit),sourceBox=new THREE.Box3().setFromObject(hit.object),s=dimensions[selectedType],half=new THREE.Vector3(s[0]/2,s[1]/2,s[2]/2);const p=new THREE.Vector3(snapCenter(hit.point.x,s[0]),snapCenter(hit.point.y,s[1]),snapCenter(hit.point.z,s[2]));if(direction.x>0)p.x=sourceBox.max.x+half.x;if(direction.x<0)p.x=sourceBox.min.x-half.x;if(direction.y>0)p.y=sourceBox.max.y+half.y;if(direction.y<0)p.y=sourceBox.min.y-half.y;if(direction.z>0)p.z=sourceBox.max.z+half.z;if(direction.z<0)p.z=sourceBox.min.z-half.z;const box=new THREE.Box3().setFromCenterAndSize(p,new THREE.Vector3(...s));if(isOccupied(box))return;snapshot();selectBlock(addBlock(selectedType,p))}
+function placeOnGround(){if(!raycaster.ray.intersectPlane(plane,point))return;const p=snapGroundPosition(point,selectedType),s=dimensions[selectedType],box=new THREE.Box3().setFromCenterAndSize(p,new THREE.Vector3(...s));if(isOccupied(box))return;snapshot();selectBlock(addBlock(selectedType,p))}
+let activeDrag=null;
+function axisParameter(ray,origin,axis){const w=ray.origin.clone().sub(origin),b=ray.direction.dot(axis),d=ray.direction.dot(w),e=axis.dot(w),denominator=1-b*b;if(Math.abs(denominator)<.0001)return 0;return (b*d-e)/denominator}
+function beginAxisDrag(axisName,event){if(!canResize(selectedMesh))return;const axis=new THREE.Vector3(axisName==="x"?1:0,axisName==="y"?1:0,axisName==="z"?1:0),worldAxis=axis.clone().applyQuaternion(selectedMesh.quaternion).normalize();getPointer(event);activeDrag={axisName,worldAxis,start:axisParameter(raycaster.ray,selectedMesh.position,worldAxis),originalPosition:selectedMesh.position.clone(),originalScale:selectedMesh.scale.clone()};snapshot()}
+function moveAxisDrag(event){if(!activeDrag||!canResize(selectedMesh))return;getPointer(event);const current=axisParameter(raycaster.ray,activeDrag.originalPosition,activeDrag.worldAxis),delta=activeDrag.start-current,key=activeDrag.axisName,oldSize=activeDrag.originalScale[key],newSize=Math.max(.25,Math.round((oldSize+delta)*4)/4),change=newSize-oldSize;selectedMesh.scale[key]=newSize;selectedMesh.position.copy(activeDrag.originalPosition).add(activeDrag.worldAxis.clone().multiplyScalar(change/2));updateGizmo()}
+function endAxisDrag(){activeDrag=null}
+let suppressClick=false;
+renderer.domElement.addEventListener("pointerdown",event=>{if(testMode||event.button!==0)return;getPointer(event);if(canResize(selectedMesh)){const hits=raycaster.intersectObjects(gizmoHandles,false);if(hits.length){beginAxisDrag(hits[0].object.userData.axis,event);suppressClick=true;renderer.domElement.setPointerCapture(event.pointerId)}}});
+renderer.domElement.addEventListener("pointermove",event=>{if(activeDrag)moveAxisDrag(event)});
+renderer.domElement.addEventListener("pointerup",()=>{if(activeDrag){endAxisDrag();suppressClick=true}});
+renderer.domElement.addEventListener("pointercancel",()=>{endAxisDrag();suppressClick=true});
+renderer.domElement.addEventListener("click",event=>{if(testMode)return;if(suppressClick){suppressClick=false;return}getPointer(event);const hits=raycaster.intersectObjects(objects);if(placementMode==="select"){selectBlock(hits.length?hits[0].object:null);return}if(hits.length)placeBesideBlock(hits[0]);else placeOnGround()});
+function rotateSelected(axis){if(!selectedMesh||testMode)return;snapshot();selectedMesh.rotation[axis]+=Math.PI/2;updateGizmo();updateStatus()}
+function removeSelected(){if(!selectedMesh||testMode)return;snapshot();scene.remove(selectedMesh);objects=objects.filter(o=>o!==selectedMesh);selectBlock(null)}
+function undo(){if(!history.length||testMode)return;const previous=history.pop();objects.forEach(o=>scene.remove(o));objects=[];previous.forEach(d=>{const m=addBlock(d.type,new THREE.Vector3(...d.position));m.rotation.set(d.rotation[0],d.rotation[1],d.rotation[2]);m.scale.set(...(d.scale||dimensions[d.type]))});selectBlock(null)}
+function saveShip(){
+ if(!objects.length){alert("Build your ship first.");return}
+ const name=prompt("Name your ship:");
+ if(!name||!name.trim())return;
+ const data={id:"ship-"+Date.now(),name:name.trim().slice(0,32),createdAt:Date.now(),format:"STARFORGE-SHIP-V4",components:objects.map(o=>({type:o.userData.type,position:o.position.toArray(),rotation:[o.rotation.x,o.rotation.y,o.rotation.z],scale:o.scale.toArray()}))};
+ let library=[];try{library=JSON.parse(localStorage.getItem("starforge-ship-library-v1")||"[]")}catch(e){library=[]}
+ if(!Array.isArray(library))library=[];
+ library.push(data);
+ try{localStorage.setItem("starforge-ship-library-v1",JSON.stringify(library));alert('Saved "'+data.name+'" to your hangar.')}catch(e){alert("Device storage is full; ship could not be saved.");return}
+ const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=data.name.replace(/[^a-z0-9-_]/gi,"_")+".json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)
+}
+let testObjects=[],testShip=new THREE.Group(),systemObjects=[],testVelocity=new THREE.Vector3();
+function makeSphere(radius,color,emissive=0){return new THREE.Mesh(new THREE.SphereGeometry(radius,32,24),new THREE.MeshStandardMaterial({color,emissive,roughness:.8}))}
+function createTestSystem(){const star=makeSphere(2.2,0xffd45b,0xff8b20);star.position.set(0,0,-34);scene.add(star);systemObjects.push(star);const starLight=new THREE.PointLight(0xffc76b,180,130);starLight.position.copy(star.position);scene.add(starLight);systemObjects.push(starLight);const planetData=[{radius:3,color:0x3979bd,distance:15,speed:.12},{radius:2.1,color:0x9c6744,distance:24,speed:-.075},{radius:4,color:0x458b58,distance:39,speed:.045}];planetData.forEach((data,i)=>{const orbit=new THREE.Group();orbit.position.copy(star.position);scene.add(orbit);systemObjects.push(orbit);const planet=makeSphere(data.radius,data.color);planet.position.set(data.distance,0,0);orbit.add(planet);const moonOrbit=new THREE.Group();moonOrbit.position.set(data.distance,0,0);orbit.add(moonOrbit);if(i!==1){const moon=makeSphere(.65,0x9ba9b7);moon.position.set(data.radius+1.8,0,0);moonOrbit.add(moon)}orbit.userData.speed=data.speed;orbit.userData.moonOrbit=moonOrbit});const starGeometry=new THREE.BufferGeometry(),starPositions=[];for(let i=0;i<450;i++)starPositions.push((Math.random()-.5)*180,(Math.random()-.5)*100,(Math.random()-.5)*180);starGeometry.setAttribute("position",new THREE.Float32BufferAttribute(starPositions,3));const starField=new THREE.Points(starGeometry,new THREE.PointsMaterial({color:0xffffff,size:.35}));scene.add(starField);systemObjects.push(starField)}
+function enterTestMode(){if(testMode)return;if(objects.length===0){alert("Build a ship first, then press TEST SHIP.");return}testMode=true;activeDrag=null;selectedMesh=null;highlight.visible=false;gizmo.visible=false;testShip=new THREE.Group();testShip.position.set(0,0,0);scene.add(testShip);testObjects=objects.slice();testObjects.forEach(o=>{scene.remove(o);testShip.add(o)});createTestSystem();grid.visible=false;document.getElementById("toolbar").style.display="none";document.getElementById("tools").style.display="none";document.getElementById("status").style.display="none";document.getElementById("instructions").style.display="none";document.getElementById("testHud").style.display="block";angle=0;elevation=.25;distance=13;cameraTarget.set(0,0,0);updateCamera();document.getElementById("testInfo").textContent="TEST FLIGHT · NAVIGATION PAD TO MOVE · CAMERA PAD TO LOOK"}
+function exitTestMode(){if(!testMode)return;testMode=false;testObjects.forEach(o=>{testShip.remove(o);scene.add(o)});testObjects=[];scene.remove(testShip);systemObjects.forEach(o=>scene.remove(o));systemObjects=[];grid.visible=true;testVelocity.set(0,0,0);cameraTarget.set(0,0,0);angle=Math.PI/4;elevation=.55;distance=14;updateCamera();document.getElementById("toolbar").style.display="grid";document.getElementById("tools").style.display="flex";document.getElementById("status").style.display="block";document.getElementById("instructions").style.display="block";document.getElementById("testHud").style.display="none";selectBlock(null)}
+function panView(dx,dy){const right=new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld,0),up=new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld,1),speed=distance*.003,movement=right.multiplyScalar(dx*speed).add(up.multiplyScalar(-dy*speed));if(testMode){const forward=new THREE.Vector3(0,0,-1).applyQuaternion(testShip.quaternion),side=new THREE.Vector3(1,0,0).applyQuaternion(testShip.quaternion);testShip.position.add(side.clone().multiplyScalar(dx*.025));testShip.position.add(forward.clone().multiplyScalar(-dy*.025));cameraTarget.copy(testShip.position)}else cameraTarget.add(movement);updateCamera()}
+function rotateView(dx,dy){angle-=dx*.008;elevation=Math.max(.1,Math.min(1.45,elevation+dy*.008));updateCamera()}
+function setupControlPad(id,type){const pad=document.getElementById(id);let pointerId=null,lastX=0,lastY=0;pad.addEventListener("pointerdown",e=>{e.preventDefault();e.stopPropagation();pointerId=e.pointerId;lastX=e.clientX;lastY=e.clientY;pad.setPointerCapture(e.pointerId)});pad.addEventListener("pointermove",e=>{if(pointerId!==e.pointerId)return;e.preventDefault();const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;if(type==="move")panView(dx,dy);if(type==="camera")rotateView(dx,dy)});function stop(e){if(pointerId===e.pointerId)pointerId=null}pad.addEventListener("pointerup",stop);pad.addEventListener("pointercancel",stop);pad.addEventListener("lostpointercapture",stop)}
+setupControlPad("movePad","move");setupControlPad("cameraPad","camera");
+let lastPinch=null;function touchDistance(t){return Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY)}
+renderer.domElement.addEventListener("touchstart",e=>{if(e.touches.length===2)lastPinch=touchDistance(e.touches)},{passive:true});
+renderer.domElement.addEventListener("touchmove",e=>{if(e.touches.length===2&&lastPinch!==null){const next=touchDistance(e.touches);distance=Math.max(5,Math.min(90,distance*lastPinch/next));lastPinch=next;updateCamera()}},{passive:true});
+renderer.domElement.addEventListener("touchend",()=>lastPinch=null);
+let orbiting=false,previousX=0,previousY=0;
+renderer.domElement.addEventListener("pointerdown",e=>{if(e.button===2||e.button===1){orbiting=true;previousX=e.clientX;previousY=e.clientY}});
+window.addEventListener("pointermove",e=>{if(!orbiting||activeDrag)return;angle-=(e.clientX-previousX)*.008;elevation=Math.max(.1,Math.min(1.45,elevation+(e.clientY-previousY)*.008));previousX=e.clientX;previousY=e.clientY;updateCamera()});
+window.addEventListener("pointerup",()=>orbiting=false);renderer.domElement.addEventListener("contextmenu",e=>e.preventDefault());
+function updateStatus(){const name=selectedMesh?labels[selectedMesh.userData.type]:labels[selectedType],rotation=selectedMesh?selectedMesh.rotation:{x:0,y:0,z:0};document.getElementById("status").innerHTML="Selected: "+name+"<br>Mode: "+placementMode.toUpperCase()+"<br>Components: "+objects.length+"<br>Rotation X: "+Math.round(rotation.x*180/Math.PI)+"°"+"<br>Rotation Y: "+Math.round(rotation.y*180/Math.PI)+"°"+"<br>Rotation Z: "+Math.round(rotation.z*180/Math.PI)+"°"}
+function resizeScene(){const w=Math.max(1,container.clientWidth),h=Math.max(1,container.clientHeight);camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)}
+const resizeObserver=new ResizeObserver(resizeScene);resizeObserver.observe(container);window.addEventListener("resize",resizeScene);window.addEventListener("orientationchange",()=>setTimeout(resizeScene,200));
+function animate(){requestAnimationFrame(animate);if(selectedMesh&&!testMode)updateGizmo();if(testMode)systemObjects.forEach(o=>{if(o.userData&&o.userData.speed){o.rotation.y+=o.userData.speed*.01;if(o.userData.moonOrbit)o.userData.moonOrbit.rotation.y+=.015}});renderer.render(scene,camera)}
+updateCamera();updateStatus();resizeScene();animate();
+</script>
+</body>
+</html>
