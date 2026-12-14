@@ -1109,6 +1109,8 @@ const shipCamera = (() => {
   const relativeMatrix = new THREE.Matrix4();
   const inverseShipMatrix = new THREE.Matrix4();
   const seatWorldQuaternion = new THREE.Quaternion();
+  const thirdPersonRotation = new THREE.Quaternion();
+  let thirdPersonRotationReady = false;
   let mode = "third";
 
   function updateFirstPerson() {
@@ -1155,7 +1157,16 @@ const shipCamera = (() => {
     else camera.position.lerp(desiredPosition, 1 - Math.exp(-4 * Math.max(0, dt)));
 
     camera.up.copy(worldUp);
-    camera.lookAt(desiredLookTarget);
+    if (snap || !thirdPersonRotationReady) {
+      // Establish the chase view once when entering third person, then lock
+      // its world-space rotation so steering cannot make the view swivel.
+      camera.lookAt(desiredLookTarget);
+      thirdPersonRotation.copy(camera.quaternion);
+      thirdPersonRotationReady = true;
+    } else {
+      camera.quaternion.copy(thirdPersonRotation);
+    }
+    camera.updateMatrixWorld(true);
   }
 
   function update(dt = 0, snap = false) {
@@ -1165,7 +1176,11 @@ const shipCamera = (() => {
 
   return {
     get mode() { return mode; },
-    toggle() { mode = mode === "third" ? "first" : "third"; },
+    toggle() {
+      mode = mode === "third" ? "first" : "third";
+      if (mode === "third") updateThirdPerson(0, true);
+      else thirdPersonRotationReady = false;
+    },
     update,
     snap() { update(0, true); }
   };
