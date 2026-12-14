@@ -10,6 +10,8 @@ const exitButton = document.querySelector("#exit-ship");
 const enterButton = document.querySelector("#enter-ship");
 const cameraButton = document.querySelector("#camera-toggle");
 const cameraModeLabel = document.querySelector("#camera-mode-label");
+const cameraZoomInButton = document.querySelector("#camera-zoom-in");
+const cameraZoomOutButton = document.querySelector("#camera-zoom-out");
 const hint = document.querySelector("#hint");
 const mainMenu = document.querySelector("#main-menu");
 const singlePlayerButton = document.querySelector("#single-player");
@@ -1092,37 +1094,40 @@ const velocity = new THREE.Vector3();
 // Ship cameras are managed independently from the on-foot camera.
 // First person is mounted to the pilot seat; third person is a separate chase camera.
 const shipCamera = (() => {
-  // Third-person camera follows ship translation only. Its world-space
-  // offset and viewing direction do not rotate with the ship, preventing sway.
-  const THIRD_PERSON_HEIGHT = 0.9;
-  const THIRD_PERSON_BACK_DISTANCE = 2.8;
-  const THIRD_PERSON_LOOK_FORWARD = 1.8;
-  const fallbackFirstPersonOffset = new THREE.Vector3(0, 0.48, -0.55);
-  const worldUp = new THREE.Vector3(0, 1, 0);
-  const fixedCameraOffset = new THREE.Vector3(0, THIRD_PERSON_HEIGHT, THIRD_PERSON_BACK_DISTANCE);
-  const fixedLookOffset = new THREE.Vector3(0, 0, -THIRD_PERSON_LOOK_FORWARD);
-  const desiredPosition = new THREE.Vector3();
-  const desiredLookTarget = new THREE.Vector3();
-  const followPoint = new THREE.Vector3();
-  const shipLocalBounds = new THREE.Box3();
-  const childLocalBounds = new THREE.Box3();
-  const relativeMatrix = new THREE.Matrix4();
-  const inverseShipMatrix = new THREE.Matrix4();
+  // Third-person camera is anchored directly to the pilot seat mount.
+  // Zoom changes only the distance behind the seat; no ship-wide bounds scan.
+  const MIN_ZOOM = 2.2;
+  const MAX_ZOOM = 10;
+  const ZOOM_STEP = 0.5;
+  let zoomDistance = 4.2;
+  const seatWorldPosition = new THREE.Vector3();
   const seatWorldQuaternion = new THREE.Quaternion();
-  const thirdPersonRotation = new THREE.Quaternion();
-  let thirdPersonRotationReady = false;
+  const localCameraOffset = new THREE.Vector3();
+  const desiredPosition = new THREE.Vector3();
+  const lookTarget = new THREE.Vector3();
+  const fallbackFirstPersonOffset = new THREE.Vector3(0, 0.48, -0.55);
   let mode = "third";
 
-  function updateFirstPerson() {
+  function getSeatTransform() {
     ship.updateMatrixWorld(true);
     if (pilotSeatCameraMount) {
       pilotSeatCameraMount.updateWorldMatrix(true, false);
-      pilotSeatCameraMount.getWorldPosition(camera.position);
+      pilotSeatCameraMount.getWorldPosition(seatWorldPosition);
       pilotSeatCameraMount.getWorldQuaternion(seatWorldQuaternion);
+    } else {
+      seatWorldPosition.copy(ship.position);
+      seatWorldQuaternion.copy(ship.quaternion);
+    }
+  }
+
+  function updateFirstPerson() {
+    getSeatTransform();
+    if (pilotSeatCameraMount) {
+      camera.position.copy(seatWorldPosition);
       camera.quaternion.copy(seatWorldQuaternion);
     } else {
       camera.position.copy(ship.position).add(
-        desiredPosition.copy(fallbackFirstPersonOffset).applyQuaternion(ship.quaternion)
+        localCameraOffset.copy(fallbackFirstPersonOffset).applyQuaternion(ship.quaternion)
       );
       camera.quaternion.copy(ship.quaternion);
     }
@@ -1130,42 +1135,20 @@ const shipCamera = (() => {
   }
 
   function updateThirdPerson(dt, snap = false) {
-    ship.updateMatrixWorld(true);
+    getSeatTransform();
 
-    // Find the rearmost ship geometry in ship-local space. We use its
-    // distance as a fixed world-space camera offset, not its rotated vector.
-    shipLocalBounds.makeEmpty();
-    inverseShipMatrix.copy(ship.matrixWorld).invert();
-    ship.traverse(object => {
-      if (!object.isMesh || !object.geometry) return;
-      if (!object.geometry.boundingBox) object.geometry.computeBoundingBox();
-      if (!object.geometry.boundingBox) return;
-      relativeMatrix.multiplyMatrices(inverseShipMatrix, object.matrixWorld);
-      childLocalBounds.copy(object.geometry.boundingBox).applyMatrix4(relativeMatrix);
-      shipLocalBounds.union(childLocalBounds);
-    });
+    // Pilot-seat local +Z is behind the seat; local +Y raises the camera.
+    localCameraOffset.set(0, 0.45, zoomDistance).applyQuaternion(seatWorldQuaternion);
+    desiredPosition.copy(seatWorldPosition).add(localCameraOffset);
 
-    const rearExtent = shipLocalBounds.isEmpty() ? 0 : Math.max(0, shipLocalBounds.max.z);
-    followPoint.copy(ship.position);
-    followPoint.z += rearExtent * ship.scale.z;
-
-    // World-space offsets deliberately ignore ship yaw, pitch, and roll.
-    desiredPosition.copy(followPoint).add(fixedCameraOffset);
-    desiredLookTarget.copy(ship.position).add(fixedLookOffset);
+    // Aim toward the pilot seat using the seat's own orientation.
+    lookTarget.set(0, 0, -1.25).applyQuaternion(seatWorldQuaternion).add(seatWorldPosition);
 
     if (snap) camera.position.copy(desiredPosition);
-    else camera.position.lerp(desiredPosition, 1 - Math.exp(-4 * Math.max(0, dt)));
+    else camera.position.lerp(desiredPosition, 1 - Math.exp(-7 * Math.max(0, dt)));
 
-    camera.up.copy(worldUp);
-    if (snap || !thirdPersonRotationReady) {
-      // Establish the chase view once when entering third person, then lock
-      // its world-space rotation so steering cannot make the view swivel.
-      camera.lookAt(desiredLookTarget);
-      thirdPersonRotation.copy(camera.quaternion);
-      thirdPersonRotationReady = true;
-    } else {
-      camera.quaternion.copy(thirdPersonRotation);
-    }
+    camera.up.set(0, 1, 0).applyQuaternion(seatWorldQuaternion);
+    camera.lookAt(lookTarget);
     camera.updateMatrixWorld(true);
   }
 
@@ -1176,15 +1159,17 @@ const shipCamera = (() => {
 
   return {
     get mode() { return mode; },
+    get zoom() { return zoomDistance; },
     toggle() {
       mode = mode === "third" ? "first" : "third";
-      if (mode === "third") updateThirdPerson(0, true);
-      else thirdPersonRotationReady = false;
+      update(0, true);
     },
+    zoomIn() { zoomDistance = THREE.MathUtils.clamp(zoomDistance - ZOOM_STEP, MIN_ZOOM, MAX_ZOOM); update(0, true); },
+    zoomOut() { zoomDistance = THREE.MathUtils.clamp(zoomDistance + ZOOM_STEP, MIN_ZOOM, MAX_ZOOM); update(0, true); },
     update,
     snap() { update(0, true); }
   };
-})();
+})();;
 
 function updateCameraButton() {
   const firstPerson = shipCamera.mode === "first";
@@ -1202,6 +1187,8 @@ cameraButton.addEventListener("click", () => {
   setStatus(shipCamera.mode === "first" ? "FIRST-PERSON CAMERA" : "THIRD-PERSON CAMERA");
 });
 updateCameraButton();
+cameraZoomInButton?.addEventListener("click", () => { if (!onFoot && shipCamera.mode === "third") shipCamera.zoomIn(); });
+cameraZoomOutButton?.addEventListener("click", () => { if (!onFoot && shipCamera.mode === "third") shipCamera.zoomOut(); });
 const planetCenter = new THREE.Vector3();
 activePlanet.getWorldPosition(planetCenter);
 let speed = 0;
