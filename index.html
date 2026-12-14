@@ -164,6 +164,10 @@
 
       <div class="right-flight-controls" aria-label="Flight actions and aiming">
         <button id="camera-toggle" class="action-button camera-toggle" type="button" aria-label="Switch to first-person view"><span class="camera-icon" aria-hidden="true">◉</span><span id="camera-mode-label">THIRD PERSON</span></button>
+        <div class="camera-zoom-controls" aria-label="Camera zoom controls">
+          <button id="camera-zoom-in" class="action-button camera-zoom-button" type="button" aria-label="Zoom camera in">+</button>
+          <button id="camera-zoom-out" class="action-button camera-zoom-button" type="button" aria-label="Zoom camera out">−</button>
+        </div>
         <button class="action-button" data-control="boost">BOOST</button>
         <button id="landing-assist" class="action-button">LANDING ASSIST</button>
         <button id="exit-ship" class="action-button mode-button" hidden>EXIT SHIP</button>
@@ -179,7 +183,7 @@
     <div class="rotate-prompt">ROTATE YOUR DEVICE<span>STARFORGE IS DESIGNED TO BE PLAYED IN LANDSCAPE</span></div>
     <div class="loading" id="loading">INITIALIZING STARFORGE…</div>
   </main>
-  <script type="module" src="./src/main.js?v=ship-camera-rebuild-1"></script>
+  <script type="module" src="./src/main.js?v=seat-camera-zoom-1"></script>
 </body>
 </html>
 <!-- STARFORGE-DEPLOY-RETRY-20261209-2 -->
