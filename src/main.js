@@ -1092,19 +1092,20 @@ const clock = new THREE.Clock();
 const velocity = new THREE.Vector3();
 
 // Ship cameras are managed independently from the on-foot camera.
-// First person is mounted to the pilot seat; third person is a separate chase camera.
+// First person is mounted to the pilot seat; third person is rigidly attached to the same
+// pilot-seat mount (position offset in seat space, orientation copied from the seat).
 const shipCamera = (() => {
   // Third-person camera is anchored directly to the pilot seat mount.
   // Zoom changes only the distance behind the seat; no ship-wide bounds scan.
   const MIN_ZOOM = 2.2;
   const MAX_ZOOM = 10;
   const ZOOM_STEP = 0.5;
+  const CAMERA_HEIGHT = 0.45;
   let zoomDistance = 4.2;
   const seatWorldPosition = new THREE.Vector3();
   const seatWorldQuaternion = new THREE.Quaternion();
   const localCameraOffset = new THREE.Vector3();
   const desiredPosition = new THREE.Vector3();
-  const lookTarget = new THREE.Vector3();
   const fallbackFirstPersonOffset = new THREE.Vector3(0, 0.48, -0.55);
   let mode = "third";
 
@@ -1134,27 +1135,24 @@ const shipCamera = (() => {
     camera.updateMatrixWorld(true);
   }
 
-  function updateThirdPerson(dt, snap = false) {
+  function updateThirdPerson() {
     getSeatTransform();
 
-    // Pilot-seat local +Z is behind the seat; local +Y raises the camera.
-    localCameraOffset.set(0, 0.45, zoomDistance).applyQuaternion(seatWorldQuaternion);
+    // Pilot-seat local +Z is behind the seat (backrest is at +Z, display at -Z); +Y is up.
+    localCameraOffset.set(0, CAMERA_HEIGHT, zoomDistance);
+    localCameraOffset.applyQuaternion(seatWorldQuaternion);
     desiredPosition.copy(seatWorldPosition).add(localCameraOffset);
 
-    // Aim toward the pilot seat using the seat's own orientation.
-    lookTarget.set(0, 0, -1.25).applyQuaternion(seatWorldQuaternion).add(seatWorldPosition);
-
-    if (snap) camera.position.copy(desiredPosition);
-    else camera.position.lerp(desiredPosition, 1 - Math.exp(-7 * Math.max(0, dt)));
-
-    camera.up.set(0, 1, 0).applyQuaternion(seatWorldQuaternion);
-    camera.lookAt(lookTarget);
+    // Rigid attachment: no smoothing, no lookAt, no camera.up. The camera inherits the
+    // seat's complete world orientation (yaw, pitch and roll).
+    camera.position.copy(desiredPosition);
+    camera.quaternion.copy(seatWorldQuaternion);
     camera.updateMatrixWorld(true);
   }
 
   function update(dt = 0, snap = false) {
     if (mode === "first") updateFirstPerson();
-    else updateThirdPerson(dt, snap);
+    else updateThirdPerson();
   }
 
   return {
