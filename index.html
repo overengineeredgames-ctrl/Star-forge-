@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
   <meta name="theme-color" content="#050914" />
   <meta name="description" content="STARFORGE — your universe, your civilization." />
-  <title>STARFORGE — Version 0.7</title>
+  <title>STARFORGE — Version 0.8</title>
   <link rel="icon" type="image/svg+xml" href="./assets/starforge-icon.svg" />
-  <link rel="stylesheet" href="./styles.css?v=pov-toggle-0.8-4" />
+  <link rel="stylesheet" href="./styles.css?v=save-backup-0.8-1" />
   <script type="importmap">
     {
       "imports": {
@@ -28,7 +28,7 @@
           <button class="menu-button disabled" type="button" disabled aria-disabled="true">MULTIPLAYER <span>COMING SOON</span></button>
           <button class="menu-button" id="settings-button" type="button">SETTINGS</button>
         </div>
-        <div class="menu-footer">GAME VERSION <span>0.7</span></div>
+        <div class="menu-footer">GAME VERSION <span>0.8</span></div>
       </div>
     </section>
     <section id="save-selector" class="save-selector" hidden aria-label="Saved games">
@@ -37,6 +37,12 @@
         <h2>SELECT SAVE</h2>
         <p>Choose a universe to continue, or start a new one.</p>
         <div id="save-slot-list" class="save-slot-list"></div>
+        <div class="save-tools">
+          <button id="export-saves-button" class="menu-button" type="button">BACK UP SAVES</button>
+          <button id="import-saves-button" class="menu-button" type="button">RESTORE SAVES</button>
+          <input id="import-saves-file" type="file" accept="application/json,.json" hidden>
+        </div>
+        <p id="save-transfer-status" class="save-transfer-status" role="status" aria-live="polite"></p>
         <button id="save-selector-back" class="menu-button save-back" type="button">BACK</button>
       </div>
     </section>
@@ -84,7 +90,7 @@
         <button id="inventory-button" class="inventory-button" type="button" aria-label="Open galactic shop"><span>🏪</span> SHOP</button>
         <button id="save-game-button" class="inventory-button save-game-button" type="button">SAVE</button>
       </div>
-      <div class="build-tag">GAME VERSION <span>0.7</span></div>
+      <div class="build-tag">GAME VERSION <span>0.8</span></div>
       <div class="fuel-panel" aria-label="Ship fuel">
         <div class="fuel-heading"><span>FUEL</span><strong id="fuel-value">100%</strong></div>
         <div class="fuel-track"><div id="fuel-fill" class="fuel-fill"></div></div>
@@ -187,3 +193,4 @@
 </body>
 </html>
 <!-- STARFORGE-DEPLOY-RETRY-20261209-2 -->
+
