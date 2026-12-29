@@ -4,6 +4,7 @@ const mount = document.querySelector("#scene");
 const speedLabel = document.querySelector("#speed");
 const regionLabel = document.querySelector("#region");
 const statusLabel = document.querySelector("#flight-status");
+const flightAssistValue = document.querySelector("#flight-assist-value");
 const loading = document.querySelector("#loading");
 const landingButton = document.querySelector("#landing-assist");
 const exitButton = document.querySelector("#exit-ship");
@@ -1065,7 +1066,7 @@ mineButton.addEventListener("click", () => {
 });
 
 const KEY_BINDINGS_KEY = "starforge-keybinds-v1";
-const DEFAULT_KEY_BINDINGS = { forward: "KeyW", backward: "KeyS", left: "KeyA", right: "KeyD", boost: "ShiftLeft", ascend: "KeyE", descend: "KeyQ", pitchUp: "ArrowUp", pitchDown: "ArrowDown", land: "KeyL", interact: "KeyF" };
+const DEFAULT_KEY_BINDINGS = { forward: "KeyW", backward: "KeyS", left: "KeyA", right: "KeyD", boost: "ShiftLeft", ascend: "KeyE", descend: "KeyQ", pitchUp: "ArrowUp", pitchDown: "ArrowDown", land: "KeyL", interact: "KeyF", flightAssist: "KeyB" };
 function readKeyBindings() {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY_BINDINGS_KEY) || "{}");
@@ -1073,6 +1074,9 @@ function readKeyBindings() {
   } catch { return { ...DEFAULT_KEY_BINDINGS }; }
 }
 let keyBindings = readKeyBindings();
+const FLIGHT_ASSIST_KEY = "starforge-flight-assist-v1";
+let flightAssist = (() => { try { return localStorage.getItem(FLIGHT_ASSIST_KEY) !== "off"; } catch { return true; } })();
+const flightAssistButton = document.querySelector("#flight-assist-toggle");
 let keyBindCapture = null;
 const keyBindStatus = document.querySelector("#keybind-status");
 const keyBindButtons = [...document.querySelectorAll("[data-keybind]")];
@@ -1080,6 +1084,12 @@ function keyName(code) {
   if (code.startsWith("Key")) return code.slice(3).toUpperCase();
   if (code.startsWith("Digit")) return code.slice(5);
   return ({ ShiftLeft: "LEFT SHIFT", ShiftRight: "RIGHT SHIFT", ControlLeft: "LEFT CTRL", ControlRight: "RIGHT CTRL", AltLeft: "LEFT ALT", AltRight: "RIGHT ALT", Space: "SPACE", ArrowUp: "↑", ArrowDown: "↓", ArrowLeft: "←", ArrowRight: "→" })[code] || code.toUpperCase();
+}
+function pcFlightHint() {
+  return `${keyName(keyBindings.forward)} / ${keyName(keyBindings.backward)} THRUST · ${keyName(keyBindings.left)} / ${keyName(keyBindings.right)} STEER · ${keyName(keyBindings.pitchUp)} / ${keyName(keyBindings.pitchDown)} PITCH · ${keyName(keyBindings.ascend)} / ${keyName(keyBindings.descend)} VERTICAL · ${keyName(keyBindings.flightAssist)} ASSIST ${flightAssist ? "ON" : "OFF"}`;
+}
+function pcWalkHint() {
+  return `${keyName(keyBindings.forward)} / ${keyName(keyBindings.backward)} / ${keyName(keyBindings.left)} / ${keyName(keyBindings.right)} WALK · MOVE MOUSE TO LOOK · ${keyName(keyBindings.interact)} ENTER SHIP`;
 }
 function renderKeyBindings() {
   keyBindButtons.forEach(button => {
@@ -1089,12 +1099,34 @@ function renderKeyBindings() {
     button.setAttribute("aria-pressed", String(keyBindCapture === action));
   });
 }
+function updateFlightAssistUI() {
+  flightAssistButton.textContent = flightAssist ? "ON" : "OFF";
+  flightAssistButton.classList.toggle("off", !flightAssist);
+  flightAssistButton.setAttribute("aria-checked", String(flightAssist));
+  flightAssistValue.textContent = flightAssist ? "ON" : "OFF";
+}
+function setFlightAssist(enabled, announce = true) {
+  const next = Boolean(enabled);
+  if (next === flightAssist) return;
+  const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(ship.quaternion);
+  if (next) speed = velocity.dot(forward);
+  else velocity.copy(forward).multiplyScalar(speed);
+  flightAssist = next;
+  updateFlightAssistUI();
+  try { localStorage.setItem(FLIGHT_ASSIST_KEY, next ? "on" : "off"); } catch { /* The current session still keeps the selected mode. */ }
+  if (announce && gameStarted) {
+    setStatus(next ? "FLIGHT ASSIST ON · STABILIZED" : "FLIGHT ASSIST OFF · INERTIAL COASTING");
+    if (!onFoot && document.documentElement.classList.contains("pc-device")) hint.textContent = pcFlightHint();
+  }
+}
+flightAssistButton.addEventListener("click", () => setFlightAssist(!flightAssist));
 keyBindButtons.forEach(button => button.addEventListener("click", () => {
   keyBindCapture = button.dataset.keybind;
   keyBindStatus.textContent = "Press a key. Press Escape to cancel.";
   renderKeyBindings();
 }));
 renderKeyBindings();
+updateFlightAssistUI();
 
 const keys = new Set();
 const touch = { forward: false, back: false, left: false, right: false, boost: false, ascend: false, descend: false };
@@ -1200,6 +1232,7 @@ addEventListener("keydown", event => {
   keys.add(event.code);
   if (event.code.startsWith("Arrow") || event.code === "Space") event.preventDefault();
   if (!event.repeat && event.code === keyBindings.land) landingButton.click();
+  if (!event.repeat && event.code === keyBindings.flightAssist) setFlightAssist(!flightAssist);
   if (!event.repeat && event.code === keyBindings.interact) {
     if (onFoot) enterButton.click();
     else if (landed) exitButton.click();
@@ -1414,7 +1447,7 @@ function exitShip() {
   enterButton.hidden = false;
   enterButton.style.display = "block";
   landingButton.hidden = true;
-  hint.textContent = "WASD TO WALK · DRAG TO LOOK · ENTER SHIP TO FLY";
+  hint.textContent = document.documentElement.classList.contains("pc-device") ? pcWalkHint() : "D-PAD TO WALK · DRAG TO LOOK · ENTER SHIP TO FLY";
   setStatus("ON FOOT · PLANET EXPLORATION");
 }
 
@@ -1432,7 +1465,7 @@ function enterShip() {
   enterButton.style.display = "";
   exitButton.hidden = false;
   landingButton.hidden = false;
-  hint.textContent = "WASD / ARROWS TO FLY · Q DESCEND · E ASCEND · SHIFT BOOST";
+  hint.textContent = document.documentElement.classList.contains("pc-device") ? pcFlightHint() : "TOUCH CONTROLS · PINCH TO ZOOM";
   setStatus("BACK IN SHIP · READY FOR TAKEOFF");
 }
 
@@ -1616,7 +1649,7 @@ function animate() {
   // Burn fuel while the ship is actually moving under propulsion.
   // Cruise is noticeable, boost burns faster, and vertical ascent uses fuel too.
   const poweredFlight = !landed && !onFoot && (
-    Math.abs(speed) > 0.35 || verticalThrust > 0 || (ascend && surfaceVelocity < 10)
+    Math.abs(speed) > 0.35 || (!flightAssist && velocity.length() > 0.35) || verticalThrust > 0 || (ascend && surfaceVelocity < 10)
   );
   if (fuel > 0 && poweredFlight) {
     const burnRate = boosting ? (boosterPurchased ? 0.55 : 0.9) : verticalThrust > 0 ? 0.65 : ascend ? 0.65 : 0.35;
@@ -1629,17 +1662,26 @@ function animate() {
     thrustValue.textContent = "0%";
   }
 
-  // Slider is a conventional forward throttle: 0 = idle, 100 = full forward.
-  if (verticalThrust > 0 && fuel > 0) {
-    const boostMultiplier=boosting?(boosterPurchased?1.5:1.25):1;
-    speed=THREE.MathUtils.damp(speed,verticalThrust*shipStats.maxSpeed*boostMultiplier,shipStats.acceleration,dt);
-  } else if (forward && fuel > 0) {
-    const boostMultiplier=boosting?(boosterPurchased?1.5:1.25):1;
-    speed=Math.min(speed+shipStats.acceleration*boostMultiplier*dt,shipStats.maxSpeed*boostMultiplier);
-  } else if (backward && fuel > 0) {
-    speed = Math.max(speed - 12 * dt, -5);
+  // Flight assist stabilizes the ship at idle. Disabled assist preserves world-space drift.
+  const flightDirection = new THREE.Vector3(0, 0, -1).applyQuaternion(ship.quaternion);
+  const boostMultiplier = boosting ? (boosterPurchased ? 1.5 : 1.25) : 1;
+  if (flightAssist) {
+    if (verticalThrust > 0 && fuel > 0) {
+      speed = THREE.MathUtils.damp(speed, verticalThrust * shipStats.maxSpeed * boostMultiplier, shipStats.acceleration, dt);
+    } else if (forward && fuel > 0) {
+      speed = Math.min(speed + shipStats.acceleration * boostMultiplier * dt, shipStats.maxSpeed * boostMultiplier);
+    } else if (backward && fuel > 0) {
+      speed = Math.max(speed - 12 * dt, -5);
+    } else {
+      speed = THREE.MathUtils.damp(speed, 0, 0.22, dt);
+    }
   } else {
-    speed = THREE.MathUtils.damp(speed, 0, 0.22, dt);
+    if (verticalThrust > 0 && fuel > 0) velocity.addScaledVector(flightDirection, shipStats.acceleration * verticalThrust * boostMultiplier * dt);
+    if (forward && fuel > 0) velocity.addScaledVector(flightDirection, shipStats.acceleration * boostMultiplier * dt);
+    if (backward && fuel > 0) velocity.addScaledVector(flightDirection, -12 * dt);
+    const maxSpeed = shipStats.maxSpeed * boostMultiplier;
+    if ((forward || backward || verticalThrust > 0) && velocity.length() > maxSpeed) velocity.setLength(maxSpeed);
+    speed = velocity.dot(flightDirection);
   }
 
   const radial = ship.position.clone().sub(planetCenter);
@@ -1668,8 +1710,8 @@ function animate() {
     }
 
     if (!landed) {
-      const direction = new THREE.Vector3(0, 0, -1).applyQuaternion(ship.quaternion);
-      velocity.copy(direction).multiplyScalar(speed);
+      const direction = flightDirection;
+      if (flightAssist) velocity.copy(direction).multiplyScalar(speed);
       ship.position.addScaledVector(velocity, dt);
 
       const currentRadial = ship.position.clone().sub(planetCenter);
@@ -1678,7 +1720,7 @@ function animate() {
 
       if (currentDistance < activeAtmosphereRadius) {
         surfaceVelocity -= 2.6 * dt;
-      } else {
+      } else if (flightAssist) {
         surfaceVelocity = THREE.MathUtils.damp(surfaceVelocity, 0, 1.5, dt);
       }
       if (descend) surfaceVelocity -= 5.5 * dt;
@@ -1754,7 +1796,7 @@ function animate() {
   activePlanet.rotation.y += dt * 0.025;
   if (activePlanet === planet) atmosphere.rotation.y = planet.rotation.y;
   stars.rotation.y += dt * 0.0015;
-  speedLabel.textContent = Math.round(Math.abs(speed) * 12).toString();
+  speedLabel.textContent = Math.round((flightAssist ? Math.abs(speed) : velocity.length()) * 12).toString();
 
   renderer.render(scene, camera);
 }
@@ -1839,7 +1881,7 @@ function saveSnapshot() {
     completedMissions: Array.from(completedMissions),
     activeMission: activeMission ? { ...activeMission } : null,
     dailyContractState: { ...dailyContractState },
-    speed, surfaceVelocity, landed, onFoot, landingAssist,
+    speed, velocity: velocity.toArray(), surfaceVelocity, landed, onFoot, landingAssist,
     landingTarget: landingTarget ? landingTarget.toArray() : null,
     pitchTilt, verticalThrust,
     footRadial: footRadial.toArray(),
@@ -1880,7 +1922,7 @@ function refreshSaveUI() {
     enterButton.hidden = false;
     enterButton.style.display = "block";
     landingButton.hidden = true;
-    hint.textContent = "WASD TO WALK · DRAG TO LOOK · ENTER SHIP TO FLY";
+    hint.textContent = document.documentElement.classList.contains("pc-device") ? pcWalkHint() : "D-PAD TO WALK · DRAG TO LOOK · ENTER SHIP TO FLY";
     camera.position.copy(planetCenter).addScaledVector(footRadial, activeSurfaceRadius(footRadial) + playerHeight);
     camera.up.copy(footRadial);
     const viewDirection = footHeading.clone().applyAxisAngle(footRadial, footYaw);
@@ -1892,7 +1934,7 @@ function refreshSaveUI() {
     exitButton.hidden = !landed;
     landingButton.hidden = false;
     landingButton.textContent = landed ? "LIFTOFF" : landingAssist ? "CANCEL LANDING" : "LANDING ASSIST";
-    hint.textContent = "WASD / ARROWS TO FLY · Q DESCEND · E ASCEND · SHIFT BOOST";
+    hint.textContent = document.documentElement.classList.contains("pc-device") ? pcFlightHint() : "TOUCH CONTROLS · PINCH TO ZOOM";
     camera.up.set(0, 1, 0);
   }
   if (miningActive) miningStatusLabel.textContent = "SCANNING FOR METEORS…";
@@ -1915,7 +1957,7 @@ function startFreshSave(slotNumber, blueprint) {
   activePlanet.getWorldPosition(planetCenter);
   ship.position.copy(planetCenter).add(new THREE.Vector3(0, 0, activePlanetRadius + 48));
   ship.quaternion.copy(defaultOrientation.ori);
-  speed = 0; surfaceVelocity = 0; landed = false; onFoot = false;
+  speed = 0; surfaceVelocity = 0; velocity.set(0, 0, 0); landed = false; onFoot = false;
   landingAssist = false; landingTarget = null; pitchTilt = 0;
   verticalThrust = 0; fuel = shipStats.fuelCapacity; credits = 100; collectedOre = 0; warpCorePurchased = false; boosterPurchased = false; laserPurchased = false;
   developerModeBackup = null;
@@ -1989,6 +2031,8 @@ function loadSave(slotNumber) {
   } : { date: utcDateString(), progress: 0, claimed: false, streak: 0, lastClaimDate: "" };
   ensureDailyContractCurrent();
   speed = Number(snapshot.speed)||0;
+  if (Array.isArray(snapshot.velocity) && snapshot.velocity.length === 3 && snapshot.velocity.every(Number.isFinite)) velocity.fromArray(snapshot.velocity);
+  else velocity.copy(new THREE.Vector3(0, 0, -1).applyQuaternion(ship.quaternion)).multiplyScalar(speed);
   surfaceVelocity = Number(snapshot.surfaceVelocity)||0;
   landed = Boolean(snapshot.landed);
   onFoot = Boolean(snapshot.onFoot);
