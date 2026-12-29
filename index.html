@@ -7,7 +7,7 @@
   <meta name="description" content="STARFORGE — your universe, your civilization." />
   <title>STARFORGE — Version 0.9</title>
   <link rel="icon" type="image/svg+xml" href="./assets/starforge-icon.svg" />
-  <link rel="stylesheet" href="./styles.css?v=pc-controls-keybinds-0.9-2" />
+  <link rel="stylesheet" href="./styles.css?v=orbital-ports-0.9-1" />
   <script>
     (() => {
       const uaMobile = navigator.userAgentData?.mobile ?? (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1));
@@ -75,6 +75,7 @@
             <div><span>Land / liftoff</span><button type="button" data-keybind="land">L</button></div>
             <div><span>Enter / exit ship</span><button type="button" data-keybind="interact">F</button></div>
             <div><span>Toggle flight assist</span><button type="button" data-keybind="flightAssist">B</button></div>
+            <div><span>Dock at orbital port</span><button type="button" data-keybind="dock">G</button></div>
           </div>
           <p class="keybind-status" id="keybind-status" role="status" aria-live="polite"></p>
         </section>
@@ -177,6 +178,15 @@
         <div id="buy-status" class="shop-note">Fuel is currently at <span id="shop-fuel-value">100%</span>.</div>
       </div>
     </section>
+    <div id="station-dock-prompt" class="station-dock-prompt" hidden><span id="station-dock-name">ORBITAL PORT IN RANGE</span><button id="dock-station-button" type="button">DOCK · G</button></div>
+    <section id="station-panel" class="star-map-panel station-panel" hidden aria-label="Orbital port services">
+      <div class="star-map-header"><div><span class="map-kicker">ORBITAL SERVICES</span><h2 id="station-title">AURELIA ORBITAL EXCHANGE</h2></div><button id="station-close" class="map-close" type="button" aria-label="Launch from port">×</button></div>
+      <p class="station-intro">Docked in a protected trade lane. Refuel your ship or cash in mined ore before launch.</p>
+      <div class="station-wallet"><span>AVAILABLE CREDITS</span><strong id="station-credits">100 CR</strong></div>
+      <div class="station-services"><button id="station-refuel" type="button">REFUEL · 50 CR</button><button id="station-sell-ore" type="button">SELL ALL ORE</button></div>
+      <p id="station-service-status" class="station-service-status" role="status" aria-live="polite">PORT SERVICES READY</p>
+      <button id="station-launch" class="star-map-warp station-launch" type="button">LAUNCH SHIP</button>
+    </section>
     <div class="reticle" aria-hidden="true"></div>
     <section class="hud" aria-live="polite" aria-hidden="true">
       <div class="hud-label">FLIGHT DATA</div>
@@ -185,7 +195,7 @@
       <div class="hud-row">REGION <strong id="region">ORBITAL SPACE</strong></div>
       <div class="hud-row">STATUS <strong id="flight-status">READY</strong></div>
     </section>
-    <div class="hint" id="hint">WASD STEER · ↑ / ↓ PITCH · Q / E VERTICAL · SHIFT BOOST · L LAND · F ENTER / EXIT</div>
+    <div class="hint" id="hint">WASD STEER · ↑ / ↓ PITCH · Q / E VERTICAL · G DOCK · B ASSIST · L LAND · F ENTER / EXIT</div>
     <div id="touch-overlay" aria-label="Mobile flight controls">
       <div class="planet-dpad" id="planet-dpad" aria-label="Planet walking controls">
         <button type="button" data-walk="forward" aria-label="Walk forward">▲</button>
@@ -224,7 +234,7 @@
     <div class="rotate-prompt">ROTATE YOUR DEVICE<span>STARFORGE IS DESIGNED TO BE PLAYED IN LANDSCAPE</span></div>
     <div class="loading" id="loading">INITIALIZING STARFORGE…</div>
   </main>
-  <script type="module" src="./src/main.js?v=pc-controls-keybinds-0.9-2"></script>
+  <script type="module" src="./src/main.js?v=orbital-ports-0.9-1"></script>
 </body>
 </html>
 <!-- STARFORGE-DEPLOY-RETRY-20261209-2 -->
