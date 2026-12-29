@@ -38,7 +38,7 @@ jobs:
         run: npm run android:icons
       - name: Set Android version
         run: |
-          sed -i 's/versionName "1.0"/versionName "0.7"/' android/app/build.gradle
+          sed -i 's/versionName "1.0"/versionName "0.8"/' android/app/build.gradle
       - name: Build debug APK
         run: |
           cd android
@@ -46,7 +46,8 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: STARFORGE-0.7-Android-APK
+          name: STARFORGE-0.8-Android-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
+
