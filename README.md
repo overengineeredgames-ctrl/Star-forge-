@@ -34,7 +34,7 @@ Open **Single Player** and choose **Back Up Saves** to download all three local 
 
 ## Daily contracts
 
-Open the star map during a save to see the UTC daily contract. Contracts rotate between visiting a system, mining meteor ore, and destroying patrol drones. Claim the credit reward before the daily reset to build a streak; consecutive claims add a small bonus, capped at 100 CR. Contract progress and streaks are stored with each save slot.
+Open the star map during a save to see the UTC daily contract. Contracts rotate between visiting a system, mining meteor ore, and destroying patrol drones. The contract resets at 00:00 UTC. Claim the credit reward before then to build a streak; consecutive claims add a small bonus, capped at 100 CR. Contract progress and streaks are stored with each save slot.
 
 ## Project structure
 
