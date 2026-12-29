@@ -1,6 +1,3 @@
-Warning: truncated output (original token count: 25215)
-Total output lines: 2057
-
 import * as THREE from "three";
 
 const mount = document.querySelector("#scene");
@@ -754,7 +751,442 @@ function renderStarMap() {
       addDailyContractProgress("visit", 1, system.name);
       updateMissionProgress();
       activePlanet = system.planet;
-      activePlanetRadius = system.rad…5215 tokens truncated…oomDistance = 4.2;
+      activePlanetRadius = system.radius;
+      activeAtmosphereRadius = system.radius + (system.home ? 8.5 : 8);
+      activeLandingHeight = system.radius + 0.8;
+      if (system.home) {
+        activePlanet.getWorldPosition(planetCenter);
+      } else {
+        activePlanet.getWorldPosition(planetCenter);
+      }
+      ship.position.copy(planetCenter).add(new THREE.Vector3(0, 0, activePlanetRadius + 48));
+      ship.quaternion.copy(defaultOrientation.ori);
+      speed = 0;
+      surfaceVelocity = 0;
+      landingAssist = false;
+      landingTarget = null;
+      landed = false;
+      pitchTilt = 0;
+      landingButton.textContent = "LANDING ASSIST";
+      setStatus("WARP COMPLETE · " + system.name);
+      starMapPanel.hidden = true;
+    });
+    card.append(details, warp);
+    starMapList.append(card);
+  });
+}
+starMapButton.addEventListener("click", () => {
+  renderStarMap();
+  starMapPanel.hidden = !starMapPanel.hidden;
+});
+closeStarMap.addEventListener("click", () => { starMapPanel.hidden = true; });
+inventoryButton.addEventListener("click", () => {
+  inventoryPanel.hidden = !inventoryPanel.hidden;
+  if (!inventoryPanel.hidden) {
+    starMapPanel.hidden = true;
+    showShopTab("sell");
+    updateSellUI();
+    shopFuelValue.textContent = Math.ceil(fuelPercent()) + "%";
+  }
+});
+closeInventory.addEventListener("click", () => { inventoryPanel.hidden = true; });
+function updateSellUI() {
+  const available = Math.floor(collectedOre);
+  inventoryOreLabel.textContent = collectedOre.toFixed(1);
+  inventoryCapacityLabel.textContent = collectedOre.toFixed(1) + " / 250";
+  creditValueLabel.textContent = credits.toString();
+  sellAmountInput.max = String(available);
+  if (Number(sellAmountInput.value) > available) sellAmountInput.value = String(Math.max(1, available));
+  const amount = Math.max(0, Math.floor(Number(sellAmountInput.value) || 0));
+  sellButton.disabled = available < 1 || amount < 1 || amount > available;
+  sellPreview.textContent = available > 0
+    ? "You will receive " + (amount * 2) + " CR · " + available + " stone available."
+    : "You have no stone to sell yet.";
+  updateWarpCoreUI();
+}
+function showShopTab(tab) {
+  const selling = tab === "sell";
+  sellView.hidden = !selling;
+  buyView.hidden = selling;
+  sellTab.classList.toggle("active", selling);
+  buyTab.classList.toggle("active", !selling);
+  shopFuelValue.textContent = Math.ceil(fuelPercent()) + "%";
+}
+sellTab.addEventListener("click", () => showShopTab("sell"));
+buyTab.addEventListener("click", () => showShopTab("buy"));
+sellAmountInput.addEventListener("input", updateSellUI);
+sellButton.addEventListener("click", () => {
+  const amount = Math.floor(Number(sellAmountInput.value) || 0);
+  const available = Math.floor(collectedOre);
+  if (amount < 1 || amount > available) return;
+  collectedOre = Math.max(0, collectedOre - amount);
+  credits += amount * 2;
+  sellAmountInput.value = String(Math.max(1, Math.min(available - amount, 1)));
+  updateSellUI();
+  sellPreview.textContent = "Sold " + amount + " stone for " + (amount * 2) + " CR.";
+});
+buyFuelButton.addEventListener("click", () => {
+  if (fuel >= shipStats.fuelCapacity) {
+    buyStatus.textContent = "Your fuel tank is already full.";
+    return;
+  }
+  if (credits < 50) {
+    buyStatus.textContent = "Not enough credits · you need 50 CR.";
+    return;
+  }
+  credits -= 50;
+  fuel = shipStats.fuelCapacity;
+  refreshFuelDisplay();
+  creditValueLabel.textContent = credits.toString();
+  buyStatus.textContent = "Fuel tank refilled · 50 CR spent.";
+  updateWarpCoreUI();
+});
+buyLaserButton.addEventListener("click", () => {
+  if (laserPurchased) return;
+  if (credits < 250) {
+    laserShopStatus.textContent = "NOT ENOUGH CREDITS · NEED 250 CR.";
+    return;
+  }
+  credits -= 250;
+  laserPurchased = true;
+  creditValueLabel.textContent = credits.toString();
+  updateLaserUI();
+  laserShopStatus.textContent = "BASIC LASER INSTALLED · WEAPON READY.";
+  saveCurrentGame(false);
+});
+buyBoosterButton.addEventListener("click", () => {
+  if (boosterPurchased) return;
+  if (credits < 200) { boosterStatus.textContent = "NOT ENOUGH CREDITS · NEED 200 CR."; return; }
+  credits -= 200;
+  boosterPurchased = true;
+  creditValueLabel.textContent = credits.toString();
+  updateBoosterUI();
+  boosterStatus.textContent = "ADVANCED BOOSTERS INSTALLED · BOOST IMPROVED.";
+  saveCurrentGame(false);
+});
+
+buyWarpCoreButton.addEventListener("click", () => {
+  if (warpCorePurchased) return;
+  if (credits < 150) {
+    warpCoreStatus.textContent = "NOT ENOUGH CREDITS · NEED 150 CR.";
+    return;
+  }
+  credits -= 150;
+  warpCorePurchased = true;
+  creditValueLabel.textContent = credits.toString();
+  updateWarpCoreUI();
+  warpCoreStatus.textContent = "UPGRADE INSTALLED · WARP FUEL COST REDUCED BY 5%.";
+  saveCurrentGame(false);
+});
+
+
+let activeShipBlueprint=null;
+let pilotSeatCameraMount=null;
+let shipStats={mass:8,maxSpeed:18,acceleration:7,fuelCapacity:100,counts:{thruster:0,fuel:0}};
+const ship = new THREE.Group();
+const hull = new THREE.Mesh(
+  new THREE.ConeGeometry(0.72, 3.3, 5),
+  new THREE.MeshStandardMaterial({ color: 0xdce9f4, metalness: 0.72, roughness: 0.3 })
+);
+hull.rotation.x = -Math.PI / 2;
+ship.add(hull);
+
+const cockpit = new THREE.Mesh(
+  new THREE.SphereGeometry(0.38, 16, 12),
+  new THREE.MeshStandardMaterial({ color: 0x42bfff, metalness: 0.35, roughness: 0.16, emissive: 0x06365c })
+);
+cockpit.position.set(0, 0.27, -0.25);
+ship.add(cockpit);
+
+const wingMaterial = new THREE.MeshStandardMaterial({ color: 0x718ba5, metalness: 0.65, roughness: 0.38 });
+for (const side of [-1, 1]) {
+  const wing = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.12, 0.85), wingMaterial);
+  wing.position.set(side * 0.9, -0.05, 0.25);
+  wing.rotation.y = side * -0.12;
+  ship.add(wing);
+  const engine = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.18, 0.24, 0.55, 12),
+    new THREE.MeshStandardMaterial({ color: 0x263b55, metalness: 0.7, roughness: 0.3, emissive: 0x073a65 })
+  );
+  engine.rotation.x = Math.PI / 2;
+  engine.position.set(side * 0.55, -0.05, 1.15);
+  ship.add(engine);
+}
+ship.scale.setScalar(0.24);
+const starterShipTemplate=ship.clone(true);
+function restoreStarterShip(){ship.clear();pilotSeatCameraMount=null;starterShipTemplate.children.forEach(child=>ship.add(child.clone(true)));ship.scale.setScalar(.24);activeShipBlueprint=null;shipStats={mass:8,maxSpeed:18,acceleration:7,fuelCapacity:100,counts:{thruster:0,fuel:0}};}
+function calculateShipStats(bp){const counts={hull:0,glass:0,triangle:0,fuel:0,core1:0,thruster:0};for(const p of bp?.components||[])if(Object.hasOwn(counts,p.type))counts[p.type]++;const mass=Math.max(1,counts.hull+counts.glass*.7+counts.triangle*.8+counts.fuel*1.5+counts.core1*3+counts.thruster*2);return{mass,maxSpeed:THREE.MathUtils.clamp(14+counts.thruster*6-Math.max(0,mass-8)*.35,10,70),acceleration:THREE.MathUtils.clamp(4+counts.thruster*2.5/Math.max(.7,mass/5),1.5,18),fuelCapacity:100+counts.fuel*125,counts};}
+function applyShipBlueprint(bp){if(!bp||!Array.isArray(bp.components)||!bp.components.length)return false;activeShipBlueprint=JSON.parse(JSON.stringify(bp));shipStats=calculateShipStats(bp);ship.clear();pilotSeatCameraMount=null;const colors={hull:0x829bb5,glass:0x48d9f0,triangle:0xd49a55,fuel:0x38a85c,core1:0xd69b32,thruster:0x38b9e5};for(const p of bp.components){if(p.type==="pilotSeat"){const seat=new THREE.Group();const mats=[new THREE.MeshStandardMaterial({color:0x34495e,metalness:.55,roughness:.38}),new THREE.MeshStandardMaterial({color:0x182b3d,roughness:.72}),new THREE.MeshStandardMaterial({color:0x39c9e8,emissive:0x08718e,emissiveIntensity:.8}),new THREE.MeshStandardMaterial({color:0x8da7b9,metalness:.8,roughness:.25})];const part=(w,h,d,x,y,z,mat,ry=0)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w/2,h/2,d/2),mats[mat]);o.position.set(x/2,y/2,z/2);o.rotation.y=ry;seat.add(o)};part(1.35,.22,1.25,0,-.78,.12,0);part(1.18,.18,1.05,0,-.62,.08,1);part(1.28,1.25,.24,0,-.02,.67,0);part(1.12,.95,.12,0,.02,.51,1);part(.22,.55,.72,-.78,-.42,-.12,0);part(.22,.55,.72,.78,-.42,-.12,0);part(.62,.48,.13,0,.56,-.63,0);part(.56,.40,.035,0,.56,-.715,2);part(.52,.48,.13,-.64,.53,-.48,0,.22);part(.46,.40,.035,-.64,.53,-.565,2,.22);part(.52,.48,.13,.64,.53,-.48,0,-.22);part(.46,.40,.035,.64,.53,-.565,2,-.22);part(1.42,.13,.12,0,.91,-.64,3);part(1.28,.055,.025,0,.91,-.713,2);seat.position.fromArray(p.position||[0,0,0]);seat.rotation.set(...(p.rotation||[0,0,0]));seat.scale.set(...(p.scale||[2,2,2]));const cameraMount=new THREE.Object3D();cameraMount.name="PilotCameraMount";cameraMount.position.set(0,0.55,0.05);seat.add(cameraMount);ship.add(seat);pilotSeatCameraMount=cameraMount;continue;}if(!(p.type in colors))continue;const mat=new THREE.MeshStandardMaterial({color:colors[p.type],metalness:.5,roughness:.38,transparent:p.type==="glass",opacity:p.type==="glass"?.42:1});const mesh=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),mat);mesh.position.fromArray(p.position||[0,0,0]);mesh.rotation.set(...(p.rotation||[0,0,0]));mesh.scale.set(...(p.scale||[1,1,1]));ship.add(mesh);}ship.scale.setScalar(.24);return true;}
+// Start outside the enlarged planet and keep the same general approach direction.
+ship.position.set(0, 0, 75);
+scene.add(ship);
+
+// Canonical launch attitude captured once at game startup.
+const defaultOrientation = { ori: ship.quaternion.clone() };
+// Canonical zero-tilt attitude used whenever the ship lifts off a planet.
+const defaultLiftoffTilt = defaultOrientation.ori.clone();
+
+const laserGeometry = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+const miningLaser = new THREE.Line(laserGeometry, new THREE.LineBasicMaterial({
+  color: 0x73e7ff, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending
+}));
+miningLaser.visible = false;
+miningLaser.frustumCulled = false;
+scene.add(miningLaser);
+const laserStart = new THREE.Vector3();
+const laserEnd = new THREE.Vector3();
+const weaponGeometry = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+const weaponLaser = new THREE.Line(weaponGeometry, new THREE.LineBasicMaterial({
+  color: 0xff5c86, transparent: true, opacity: 1, blending: THREE.AdditiveBlending
+}));
+weaponLaser.visible = false;
+weaponLaser.frustumCulled = false;
+scene.add(weaponLaser);
+const weaponStart = new THREE.Vector3();
+const weaponEnd = new THREE.Vector3();
+let weaponFlashTime = 0;
+let weaponCooldown = 0;
+let weaponTarget = null;
+let weaponTrackTime = 0;
+
+// Hostile patrol drones circle the player's ship. Each takes three laser hits.
+const enemyDrones = [];
+const droneBodyMaterial = new THREE.MeshStandardMaterial({ color: 0x26364c, metalness: 0.78, roughness: 0.28 });
+const droneEyeMaterial = new THREE.MeshStandardMaterial({ color: 0xff315e, emissive: 0x9b082b, emissiveIntensity: 1.8, metalness: 0.2, roughness: 0.25 });
+const droneRingMaterial = new THREE.MeshStandardMaterial({ color: 0x718da8, metalness: 0.8, roughness: 0.25 });
+function createEnemyDrone(index) {
+  const mesh = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.82, 18, 14), droneBodyMaterial);
+  const eye = new THREE.Mesh(new THREE.SphereGeometry(0.3, 16, 12), droneEyeMaterial);
+  eye.position.set(0, 0, -0.72);
+  const crossA = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.16, 0.34), droneBodyMaterial);
+  const crossB = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.16, 3.0), droneBodyMaterial);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(1.28, 0.075, 8, 24), droneRingMaterial);
+  ring.rotation.x = Math.PI / 2;
+  mesh.add(body, eye, crossA, crossB, ring);
+  mesh.position.copy(ship.position).add(new THREE.Vector3((index - 1) * 18, index % 2 ? 13 : -10, -48 - index * 13));
+  scene.add(mesh);
+  const drone = { mesh, hp: 3, phase: index * 2.1, index, respawn: 0 };
+  enemyDrones.push(drone);
+  return drone;
+}
+for (let i = 0; i < 3; i++) createEnemyDrone(i);
+
+function updateEnemyDrones(dt) {
+  for (const drone of enemyDrones) {
+    if (!drone.mesh.visible) {
+      drone.respawn -= dt;
+      if (drone.respawn <= 0) {
+        drone.hp = 3;
+        drone.mesh.visible = true;
+        drone.phase += 1.7;
+      } else continue;
+    }
+    drone.phase += dt * (0.42 + drone.index * 0.07);
+    const desired = new THREE.Vector3(
+      Math.cos(drone.phase) * (23 + drone.index * 3),
+      Math.sin(drone.phase * 1.6) * 8,
+      Math.sin(drone.phase) * (23 + drone.index * 3)
+    ).add(ship.position);
+    drone.mesh.position.lerp(desired, 1 - Math.exp(-2.1 * dt));
+    drone.mesh.lookAt(ship.position);
+    drone.mesh.rotation.z += dt * (0.7 + drone.index * 0.15);
+  }
+}
+function checkDroneLaserHit() {
+  const ray = weaponEnd.clone().sub(weaponStart);
+  const rayLengthSq = ray.lengthSq();
+  for (const drone of enemyDrones) {
+    if (!drone.mesh.visible) continue;
+    const t = THREE.MathUtils.clamp(drone.mesh.position.clone().sub(weaponStart).dot(ray) / rayLengthSq, 0, 1);
+    const closest = weaponStart.clone().addScaledVector(ray, t);
+    if (closest.distanceTo(drone.mesh.position) > 2.0) continue;
+    drone.hp -= 1;
+    if (drone.hp <= 0) {
+      drone.mesh.visible = false;
+      drone.respawn = 18;
+      credits += 25;
+      addDailyContractProgress("drone");
+      updateSellUI();
+      setStatus("HOSTILE DRONE DESTROYED · +25 CR");
+      weaponStatusLabel.textContent = "DRONE DESTROYED · +25 CR";
+      saveCurrentGame(false);
+    } else {
+      weaponStatusLabel.textContent = "DRONE HIT · " + drone.hp + " HULL LEFT";
+    }
+    return true;
+  }
+  return false;
+}
+weaponButton.addEventListener("click", () => {
+  if (!laserPurchased || weaponCooldown > 0) return;
+  if (!gameStarted || landed || onFoot) {
+    weaponStatusLabel.textContent = "BOARD YOUR SHIP TO FIRE";
+    return;
+  }
+  const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(ship.quaternion).normalize();
+  weaponStart.copy(ship.position).addScaledVector(forward, 1.4);
+  weaponTarget = null;
+  let bestScore = -Infinity;
+  for (const drone of enemyDrones) {
+    if (!drone.mesh.visible) continue;
+    const toDrone = drone.mesh.position.clone().sub(weaponStart);
+    const distance = toDrone.length();
+    if (distance > 150 || distance < 1) continue;
+    const alignment = forward.dot(toDrone.normalize());
+    if (alignment < 0.45) continue;
+    const score = alignment * 100 - distance * 0.18;
+    if (score > bestScore) {
+      bestScore = score;
+      weaponTarget = drone;
+    }
+  }
+  weaponEnd.copy(weaponStart).addScaledVector(forward, 115);
+  weaponGeometry.setFromPoints([weaponStart, weaponEnd]);
+  weaponLaser.visible = true;
+  weaponFlashTime = weaponTarget ? 0.34 : 0.16;
+  weaponTrackTime = weaponTarget ? 0.22 : 0;
+  weaponCooldown = 0.42;
+  if (weaponTarget) {
+    weaponStatusLabel.textContent = "TARGET LOCK · TRACKING";
+  } else if (!checkDroneLaserHit()) {
+    weaponStatusLabel.textContent = "LASER FIRED";
+  }
+});
+mineButton.addEventListener("click", () => {
+  miningActive = !miningActive;
+  mineButton.classList.toggle("active", miningActive);
+  mineButton.textContent = miningActive ? "STOP MINING" : "MINE";
+  miningStatusLabel.textContent = miningActive ? "SCANNING FOR METEORS…" : "METEOR SCANNER · READY";
+  if (!miningActive) {
+    miningTarget = null;
+    miningLaser.visible = false;
+  }
+});
+
+const keys = new Set();
+const touch = { forward: false, back: false, left: false, right: false, boost: false, ascend: false, descend: false };
+const thrustSlider = document.querySelector("#vertical-thrust");
+const thrustValue = document.querySelector("#thrust-value");
+const aimStick = document.querySelector("#aim-stick");
+const aimThumb = document.querySelector("#aim-thumb");
+let verticalThrust = 0;
+let fuel = 100;
+function fuelPercent(){return THREE.MathUtils.clamp(fuel/shipStats.fuelCapacity*100,0,100)}
+function refreshFuelDisplay(){const p=fuelPercent();fuelValue.textContent=Math.ceil(p)+"%";fuelFill.style.width=p+"%";shopFuelValue.textContent=Math.ceil(p)+"%";}
+const fuelValue = document.querySelector("#fuel-value");
+const fuelFill = document.querySelector("#fuel-fill");
+let aimPointer = null;
+let aimX = 0;
+let aimY = 0;
+// Pitch is tracked independently and hard-clamped so steering cannot overshoot.
+const MAX_PITCH_TILT = THREE.MathUtils.degToRad(78);
+let pitchTilt = 0;
+
+thrustSlider.addEventListener("input", () => {
+  verticalThrust = Number(thrustSlider.value) / 100;
+  thrustValue.textContent = `${thrustSlider.value}%`;
+});
+
+function updateAimStick(event) {
+  const rect = aimStick.getBoundingClientRect();
+  const radius = rect.width * 0.34;
+  const dx = event.clientX - (rect.left + rect.width / 2);
+  const dy = event.clientY - (rect.top + rect.height / 2);
+  const length = Math.hypot(dx, dy) || 1;
+  const scale = Math.min(1, radius / length);
+  aimX = dx / radius * scale;
+  aimY = dy / radius * scale;
+  aimThumb.style.transform = `translate(calc(-50% + ${aimX * radius}px), calc(-50% + ${aimY * radius}px))`;
+}
+aimStick.addEventListener("pointerdown", event => {
+  event.preventDefault();
+  aimPointer = event.pointerId;
+  aimStick.setPointerCapture(event.pointerId);
+  updateAimStick(event);
+});
+aimStick.addEventListener("pointermove", event => {
+  if (aimPointer === event.pointerId) updateAimStick(event);
+});
+function releaseAim(event) {
+  if (aimPointer !== event.pointerId) return;
+  aimPointer = null;
+  aimX = 0;
+  aimY = 0;
+  aimThumb.style.transform = "translate(-50%, -50%)";
+}
+aimStick.addEventListener("pointerup", releaseAim);
+aimStick.addEventListener("pointercancel", releaseAim);
+
+let onFoot = false;
+const footInput = { forward: false, backward: false, left: false, right: false };
+const touchOverlay = document.querySelector("#touch-overlay");
+document.querySelectorAll("[data-walk]").forEach(button => {
+  const direction = button.dataset.walk;
+  const release = () => { footInput[direction] = false; };
+  button.addEventListener("pointerdown", event => {
+    event.preventDefault();
+    button.setPointerCapture(event.pointerId);
+    footInput[direction] = true;
+  });
+  button.addEventListener("pointerup", release);
+  button.addEventListener("pointercancel", release);
+  button.addEventListener("lostpointercapture", release);
+});
+let footRadial = new THREE.Vector3(0, 1, 0);
+let footHeading = new THREE.Vector3(0, 0, -1);
+let footYaw = 0;
+let footPitch = 0;
+let lookPointer = null;
+let lastLookX = 0;
+let lastLookY = 0;
+addEventListener("keydown", event => {
+  keys.add(event.key.toLowerCase());
+  if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(event.key.toLowerCase())) event.preventDefault();
+}, { passive: false });
+addEventListener("keyup", event => keys.delete(event.key.toLowerCase()));
+
+document.querySelectorAll("[data-control]").forEach(button => {
+  const name = button.dataset.control;
+  const set = value => { touch[name] = value; };
+  button.addEventListener("pointerdown", event => { event.preventDefault(); button.setPointerCapture(event.pointerId); set(true); });
+  button.addEventListener("pointerup", () => set(false));
+  button.addEventListener("pointercancel", () => set(false));
+  button.addEventListener("lostpointercapture", () => set(false));
+});
+
+mount.addEventListener("pointerdown", event => {
+  if (!onFoot || event.target.closest("button")) return;
+  lookPointer = event.pointerId;
+  lastLookX = event.clientX;
+  lastLookY = event.clientY;
+  mount.setPointerCapture(event.pointerId);
+});
+mount.addEventListener("pointermove", event => {
+  if (!onFoot || lookPointer !== event.pointerId) return;
+  footYaw -= (event.clientX - lastLookX) * 0.004;
+  footPitch = THREE.MathUtils.clamp(footPitch - (event.clientY - lastLookY) * 0.003, -1.15, 1.15);
+  lastLookX = event.clientX;
+  lastLookY = event.clientY;
+});
+const stopLook = event => { if (lookPointer === event.pointerId) lookPointer = null; };
+mount.addEventListener("pointerup", stopLook);
+mount.addEventListener("pointercancel", stopLook);
+
+const clock = new THREE.Clock();
+const velocity = new THREE.Vector3();
+
+// Ship cameras are managed independently from the on-foot camera.
+// First person is mounted to the pilot seat; third person is rigidly attached to the same
+// pilot-seat mount (position offset in seat space, orientation copied from the seat).
+const shipCamera = (() => {
+  // Third-person camera is anchored directly to the pilot seat mount.
+  // Zoom changes only the distance behind the seat; no ship-wide bounds scan.
+  const MIN_ZOOM = 2.2;
+  const MAX_ZOOM = 10;
+  const ZOOM_STEP = 0.5;
+  const CAMERA_HEIGHT = 0.45;
+  let zoomDistance = 4.2;
   const seatWorldPosition = new THREE.Vector3();
   const seatWorldQuaternion = new THREE.Quaternion();
   const localCameraOffset = new THREE.Vector3();
