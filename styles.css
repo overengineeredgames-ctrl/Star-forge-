@@ -386,6 +386,12 @@ html,body,#game{height:100%;height:100dvh;min-height:0}
 .keybind-heading h3{margin:0;color:#dff4ff;font-size:11px;letter-spacing:.14em}
 .keybind-heading>span{color:#70c9f8;font-size:7px;font-weight:900;letter-spacing:.12em}
 .keybind-section>p{margin:7px 0 11px;color:#819bb5;font-size:9px;line-height:1.5}
+.flight-assist-setting{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0;padding:9px;border:1px solid #2b4b66;border-radius:7px;background:#0a1b2d}
+.flight-assist-setting>div{display:grid;gap:4px}
+.flight-assist-setting strong{color:#d8efff;font-size:9px;letter-spacing:.1em}
+.flight-assist-setting small{color:#819bb5;font-size:8px;line-height:1.4}
+.flight-assist-setting button{min-width:64px;min-height:30px;padding:5px 8px;border:1px solid #447391;border-radius:6px;background:#10324a;color:#a8e5ff;font-size:8px;font-weight:900;letter-spacing:.1em;touch-action:manipulation}
+.flight-assist-setting button.off{border-color:#78613c;background:#302615;color:#f0d59c}
 .keybind-list{display:grid;gap:5px}
 .keybind-list>div{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:33px;padding:4px 7px;border:1px solid #1e344c;border-radius:6px;background:#0a1b2d;color:#b7cade;font-size:9px}
 .keybind-list button{min-width:72px;min-height:26px;padding:4px 8px;border:1px solid #355b79;border-radius:5px;background:#102c45;color:#a8e5ff;font-size:8px;font-weight:900;letter-spacing:.1em;touch-action:manipulation}
