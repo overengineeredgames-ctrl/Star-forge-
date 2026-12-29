@@ -1064,6 +1064,38 @@ mineButton.addEventListener("click", () => {
   }
 });
 
+const KEY_BINDINGS_KEY = "starforge-keybinds-v1";
+const DEFAULT_KEY_BINDINGS = { forward: "KeyW", backward: "KeyS", left: "KeyA", right: "KeyD", boost: "ShiftLeft", ascend: "KeyE", descend: "KeyQ", pitchUp: "ArrowUp", pitchDown: "ArrowDown", land: "KeyL", interact: "KeyF" };
+function readKeyBindings() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY_BINDINGS_KEY) || "{}");
+    return Object.fromEntries(Object.entries(DEFAULT_KEY_BINDINGS).map(([action, fallback]) => [action, typeof saved[action] === "string" && saved[action] ? saved[action] : fallback]));
+  } catch { return { ...DEFAULT_KEY_BINDINGS }; }
+}
+let keyBindings = readKeyBindings();
+let keyBindCapture = null;
+const keyBindStatus = document.querySelector("#keybind-status");
+const keyBindButtons = [...document.querySelectorAll("[data-keybind]")];
+function keyName(code) {
+  if (code.startsWith("Key")) return code.slice(3).toUpperCase();
+  if (code.startsWith("Digit")) return code.slice(5);
+  return ({ ShiftLeft: "LEFT SHIFT", ShiftRight: "RIGHT SHIFT", ControlLeft: "LEFT CTRL", ControlRight: "RIGHT CTRL", AltLeft: "LEFT ALT", AltRight: "RIGHT ALT", Space: "SPACE", ArrowUp: "↑", ArrowDown: "↓", ArrowLeft: "←", ArrowRight: "→" })[code] || code.toUpperCase();
+}
+function renderKeyBindings() {
+  keyBindButtons.forEach(button => {
+    const action = button.dataset.keybind;
+    button.textContent = keyBindCapture === action ? "PRESS KEY…" : keyName(keyBindings[action]);
+    button.classList.toggle("listening", keyBindCapture === action);
+    button.setAttribute("aria-pressed", String(keyBindCapture === action));
+  });
+}
+keyBindButtons.forEach(button => button.addEventListener("click", () => {
+  keyBindCapture = button.dataset.keybind;
+  keyBindStatus.textContent = "Press a key. Press Escape to cancel.";
+  renderKeyBindings();
+}));
+renderKeyBindings();
+
 const keys = new Set();
 const touch = { forward: false, back: false, left: false, right: false, boost: false, ascend: false, descend: false };
 const thrustSlider = document.querySelector("#vertical-thrust");
@@ -1141,10 +1173,40 @@ let lookPointer = null;
 let lastLookX = 0;
 let lastLookY = 0;
 addEventListener("keydown", event => {
-  keys.add(event.key.toLowerCase());
-  if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(event.key.toLowerCase())) event.preventDefault();
+  if (keyBindCapture) {
+    event.preventDefault();
+    if (event.code === "Escape") {
+      keyBindCapture = null;
+      keyBindStatus.textContent = "Key binding unchanged.";
+      renderKeyBindings();
+      return;
+    }
+    const duplicate = Object.entries(keyBindings).find(([action, code]) => action !== keyBindCapture && code === event.code);
+    if (duplicate) {
+      keyBindStatus.textContent = `That key is already assigned to ${duplicate[0]}. Choose another key.`;
+      return;
+    }
+    keyBindings[keyBindCapture] = event.code;
+    keyBindCapture = null;
+    try {
+      localStorage.setItem(KEY_BINDINGS_KEY, JSON.stringify(keyBindings));
+      keyBindStatus.textContent = "Key binding saved.";
+    } catch {
+      keyBindStatus.textContent = "Key binding changed for this session only.";
+    }
+    renderKeyBindings();
+    return;
+  }
+  keys.add(event.code);
+  if (event.code.startsWith("Arrow") || event.code === "Space") event.preventDefault();
+  if (!event.repeat && event.code === keyBindings.land) landingButton.click();
+  if (!event.repeat && event.code === keyBindings.interact) {
+    if (onFoot) enterButton.click();
+    else if (landed) exitButton.click();
+  }
 }, { passive: false });
-addEventListener("keyup", event => keys.delete(event.key.toLowerCase()));
+addEventListener("keyup", event => keys.delete(event.code));
+addEventListener("blur", () => keys.clear());
 
 document.querySelectorAll("[data-control]").forEach(button => {
   const name = button.dataset.control;
@@ -1475,13 +1537,15 @@ function animate() {
     if (landingTarget) landingTarget.add(activePlanetDelta);
   }
 
-  const forward = keys.has("w") || keys.has("arrowup") || touch.forward;
-  const backward = keys.has("s") || keys.has("arrowdown") || touch.back;
-  const left = keys.has("a") || keys.has("arrowleft") || touch.left;
-  const right = keys.has("d") || keys.has("arrowright") || touch.right;
-  const boosting = keys.has("shift") || touch.boost;
-  const ascend = keys.has("e");
-  const descend = keys.has("q");
+  const forward = keys.has(keyBindings.forward) || touch.forward;
+  const backward = keys.has(keyBindings.backward) || touch.back;
+  const left = keys.has(keyBindings.left) || touch.left;
+  const right = keys.has(keyBindings.right) || touch.right;
+  const boosting = keys.has(keyBindings.boost) || keys.has("ShiftRight") || touch.boost;
+  const ascend = keys.has(keyBindings.ascend);
+  const descend = keys.has(keyBindings.descend);
+  const pitchUp = keys.has(keyBindings.pitchUp);
+  const pitchDown = keys.has(keyBindings.pitchDown);
 
   if (onFoot) {
     const yawAxis = footRadial.clone();
@@ -1534,9 +1598,10 @@ function animate() {
 
   // Screen-down (positive aimY) means nose DOWN; screen-up means nose UP.
   // Rotate around the ship's local wing-to-wing axis, never its roll axis.
-  if (Math.abs(aimY) > 0.025) {
+  const pitchInput = THREE.MathUtils.clamp(aimY + (pitchDown ? 1 : 0) - (pitchUp ? 1 : 0), -1, 1);
+  if (Math.abs(pitchInput) > 0.025) {
     const nextPitch = THREE.MathUtils.clamp(
-      pitchTilt - aimY * 3.0 * dt,
+      pitchTilt - pitchInput * 3.0 * dt,
       -MAX_PITCH_TILT,
       MAX_PITCH_TILT
     );
