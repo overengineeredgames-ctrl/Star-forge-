@@ -7,7 +7,13 @@
   <meta name="description" content="STARFORGE — your universe, your civilization." />
   <title>STARFORGE — Version 0.9</title>
   <link rel="icon" type="image/svg+xml" href="./assets/starforge-icon.svg" />
-  <link rel="stylesheet" href="./styles.css?v=daily-contracts-0.9-1" />
+  <link rel="stylesheet" href="./styles.css?v=pc-controls-keybinds-0.9-1" />
+  <script>
+    (() => {
+      const uaMobile = navigator.userAgentData?.mobile ?? (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1));
+      document.documentElement.classList.add(uaMobile ? "mobile-device" : "pc-device");
+    })();
+  </script>
   <script type="importmap">
     {
       "imports": {
@@ -52,6 +58,25 @@
       <div class="settings-card">
         <div class="menu-eyebrow">COMMAND CONFIGURATION</div>
         <h2>SETTINGS</h2>
+        <section class="keybind-section" id="keybind-section" aria-labelledby="keybind-title">
+          <div class="keybind-heading"><h3 id="keybind-title">KEYBINDS</h3><span>PC CONTROLS</span></div>
+          <p>Choose a binding, then press the key you want to use.</p>
+          <div class="keybind-list">
+            <div><span>Move forward</span><button type="button" data-keybind="forward">W</button></div>
+            <div><span>Move backward</span><button type="button" data-keybind="backward">S</button></div>
+            <div><span>Move left</span><button type="button" data-keybind="left">A</button></div>
+            <div><span>Move right</span><button type="button" data-keybind="right">D</button></div>
+            <div><span>Boost</span><button type="button" data-keybind="boost">LEFT SHIFT</button></div>
+            <div><span>Ascend</span><button type="button" data-keybind="ascend">E</button></div>
+            <div><span>Descend</span><button type="button" data-keybind="descend">Q</button></div>
+            <div><span>Pitch up</span><button type="button" data-keybind="pitchUp">↑</button></div>
+            <div><span>Pitch down</span><button type="button" data-keybind="pitchDown">↓</button></div>
+            <div><span>Land / liftoff</span><button type="button" data-keybind="land">L</button></div>
+            <div><span>Enter / exit ship</span><button type="button" data-keybind="interact">F</button></div>
+          </div>
+          <p class="keybind-status" id="keybind-status" role="status" aria-live="polite"></p>
+        </section>
+        <p class="mobile-keybind-note">Touch controls are active on this device. Keyboard bindings are available on PC.</p>
         <button id="create-faction-open" class="menu-button primary" type="button">CREATE FACTION</button>
         <button id="settings-back" class="menu-button save-back" type="button">BACK TO MENU</button>
       </div>
@@ -157,7 +182,7 @@
       <div class="hud-row">REGION <strong id="region">ORBITAL SPACE</strong></div>
       <div class="hud-row">STATUS <strong id="flight-status">READY</strong></div>
     </section>
-    <div class="hint" id="hint">WASD / ARROWS TO FLY · Q DESCEND · E ASCEND · SHIFT BOOST</div>
+    <div class="hint" id="hint">WASD STEER · ↑ / ↓ PITCH · Q / E VERTICAL · SHIFT BOOST · L LAND · F ENTER / EXIT</div>
     <div id="touch-overlay" aria-label="Mobile flight controls">
       <div class="planet-dpad" id="planet-dpad" aria-label="Planet walking controls">
         <button type="button" data-walk="forward" aria-label="Walk forward">▲</button>
@@ -196,7 +221,7 @@
     <div class="rotate-prompt">ROTATE YOUR DEVICE<span>STARFORGE IS DESIGNED TO BE PLAYED IN LANDSCAPE</span></div>
     <div class="loading" id="loading">INITIALIZING STARFORGE…</div>
   </main>
-  <script type="module" src="./src/main.js?v=daily-contracts-0.9-2"></script>
+  <script type="module" src="./src/main.js?v=pc-controls-keybinds-0.9-1"></script>
 </body>
 </html>
 <!-- STARFORGE-DEPLOY-RETRY-20261209-2 -->
