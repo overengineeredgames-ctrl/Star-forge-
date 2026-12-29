@@ -1,5 +1,5 @@
-Warning: truncated output (original token count: 23677)
-Total output lines: 1968
+Warning: truncated output (original token count: 25215)
+Total output lines: 2057
 
 import * as THREE from "three";
 
@@ -568,9 +568,81 @@ const starMapList = document.querySelector("#star-map-list");
 const closeStarMap = document.querySelector("#close-star-map");
 const missionList = document.querySelector("#mission-list");
 const missionProgress = document.querySelector("#mission-progress");
+const dailyContractTitle = document.querySelector("#daily-contract-title");
+const dailyContractProgressLabel = document.querySelector("#daily-contract-progress");
+const dailyContractFill = document.querySelector("#daily-contract-fill");
+const dailyContractReset = document.querySelector("#daily-contract-reset");
+const dailyContractStreak = document.querySelector("#daily-contract-streak");
+const dailyContractClaimButton = document.querySelector("#daily-contract-claim");
 const visitedSystems = new Set(["SOLARA"]);
 const completedMissions = new Set();
 let activeMission = null;
+let dailyContractState = { date: new Date().toISOString().slice(0, 10), progress: 0, claimed: false, streak: 0, lastClaimDate: "" };
+function utcDateString(date = new Date()) { return date.toISOString().slice(0, 10); }
+function previousUTCDate(dateString) {
+  const date = new Date(dateString + "T00:00:00Z");
+  date.setUTCDate(date.getUTCDate() - 1);
+  return utcDateString(date);
+}
+function getDailyContract(dateString = utcDateString()) {
+  const dayNumber = Math.floor(Date.parse(dateString + "T00:00:00Z") / 86400000);
+  const rotation = ((dayNumber % 3) + 3) % 3;
+  if (rotation === 0) return { date: dateString, type: "visit", target: starSystems[1 + (dayNumber % (starSystems.length - 1))].name, goal: 1, reward: 150 };
+  if (rotation === 1) return { date: dateString, type: "mine", target: "", goal: 12, reward: 150 };
+  return { date: dateString, type: "drone", target: "", goal: 3, reward: 150 };
+}
+function ensureDailyContractCurrent() {
+  const today = utcDateString();
+  if (!dailyContractState || !/^\d{4}-\d{2}-\d{2}$/.test(dailyContractState.date || "") || Number.isNaN(Date.parse(dailyContractState.date + "T00:00:00Z"))) {
+    dailyContractState = { date: today, progress: 0, claimed: false, streak: 0, lastClaimDate: "" };
+    return;
+  }
+  if (dailyContractState.date === today) return;
+  const streak = dailyContractState.lastClaimDate === previousUTCDate(today) ? dailyContractState.streak : 0;
+  dailyContractState = { date: today, progress: 0, claimed: false, streak, lastClaimDate: dailyContractState.lastClaimDate || "" };
+}
+function updateDailyContractUI() {
+  ensureDailyContractCurrent();
+  const contract = getDailyContract(dailyContractState.date);
+  const labels = {
+    visit: "VISIT " + contract.target + " AND CLAIM YOUR FLIGHT BONUS",
+    mine: "MINE 12 METEOR ORE FOR THE FRONTIER GUILD",
+    drone: "DESTROY 3 PATROL DRONES TO CLEAR THE TRADE LANES"
+  };
+  dailyContractTitle.textContent = dailyContractState.claimed ? "CONTRACT COMPLETE · COME BACK TOMORROW" : labels[contract.type];
+  dailyContractProgressLabel.textContent = Math.min(contract.goal, dailyContractState.progress) + " / " + contract.goal + (contract.type === "mine" ? " ORE" : contract.type === "drone" ? " DRONES" : " SYSTEM");
+  dailyContractFill.style.width = Math.min(100, dailyContractState.progress / contract.goal * 100) + "%";
+  dailyContractStreak.textContent = dailyContractState.streak ? "🔥 " + dailyContractState.streak + " DAY STREAK" : "START A STREAK";
+  const nextReset = new Date();
+  nextReset.setUTCHours(24, 0, 0, 0);
+  const remainingMinutes = Math.max(0, Math.ceil((nextReset - Date.now()) / 60000));
+  dailyContractReset.textContent = "RESETS IN " + Math.floor(remainingMinutes / 60) + "H " + String(remainingMinutes % 60).padStart(2, "0") + "M";
+  dailyContractClaimButton.hidden = dailyContractState.claimed || dailyContractState.progress < contract.goal;
+  const nextStreak = dailyContractState.lastClaimDate === previousUTCDate(dailyContractState.date) ? dailyContractState.streak + 1 : 1;
+  const streakBonus = Math.min(100, Math.max(0, nextStreak - 1) * 10);
+  dailyContractClaimButton.textContent = "CLAIM " + (contract.reward + streakBonus) + " CR" + (streakBonus ? " · STREAK BONUS" : "");
+}
+function addDailyContractProgress(type, amount = 1, target = "") {
+  ensureDailyContractCurrent();
+  const contract = getDailyContract(dailyContractState.date);
+  if (dailyContractState.claimed || contract.type !== type || (type === "visit" && contract.target !== target)) return;
+  dailyContractState.progress = Math.min(contract.goal, dailyContractState.progress + amount);
+  updateDailyContractUI();
+}
+dailyContractClaimButton.addEventListener("click", () => {
+  ensureDailyContractCurrent();
+  const contract = getDailyContract(dailyContractState.date);
+  if (dailyContractState.claimed || dailyContractState.progress < contract.goal) return;
+  dailyContractState.streak = dailyContractState.lastClaimDate === previousUTCDate(dailyContractState.date) ? dailyContractState.streak + 1 : 1;
+  dailyContractState.lastClaimDate = dailyContractState.date;
+  dailyContractState.claimed = true;
+  const streakBonus = Math.min(100, Math.max(0, dailyContractState.streak - 1) * 10);
+  credits += contract.reward + streakBonus;
+  updateDailyContractUI();
+  refreshSaveUI();
+  saveCurrentGame(false);
+  setStatus("DAILY CONTRACT COMPLETE · +" + (contract.reward + streakBonus) + " CR · " + dailyContractState.streak + " DAY STREAK");
+});
 function updateBoosterUI() {
   boosterProduct.hidden = boosterPurchased;
   buyBoosterButton.hidden = boosterPurchased;
@@ -633,6 +705,7 @@ function startMission(mission) {
   renderStarMap();
 }
 function renderStarMap() {
+  updateDailyContractUI();
   starMapList.replaceChildren();
   missionList.replaceChildren();
   const allMission = document.createElement("button");
@@ -678,164 +751,10 @@ function renderStarMap() {
       fuel -= warpFuelCost;
       refreshFuelDisplay();
       visitedSystems.add(system.name);
+      addDailyContractProgress("visit", 1, system.name);
       updateMissionProgress();
       activePlanet = system.planet;
-      activePlanetRadius = system.radius;
-      activeAtmosphereRadius = system.radius + (system.home ? 8.5 : 8);
-      activeLandingHeight = system.radius + 0.8;
-      if (system.home) {
-        activePlanet.getWorldPosition(planetCenter);
-      } else {
-        activePlanet.getWorldPosition(planetCenter);
-      }
-      ship.position.copy(planetCenter).add(new THREE.Vector3(0, 0, activePlanetRadius + 48));
-      ship.quaternion.copy(defaultOrientation.ori);
-      speed = 0;
-      surfaceVelocity = 0;
-      landingAssist = false;
-      landingTarget = null;
-      landed = false;
-      pitchTilt = 0;
-      landingButton.textContent = "LANDING ASSIST";
-      setStatus("WARP COMPLETE · " + system.name);
-      starMapPanel.hidden = true;
-    });
-    card.append(details, warp);
-    starMapList.append(card);
-  });
-}
-starMapButton.addEventListener("click", () => {
-  renderStarMap();
-  starMapPanel.hidden = !starMapPanel.hidden;
-});
-closeStarMap.addEventListener("click", () => { starMapPanel.hidden = true; });
-inventoryButton.addEventListener("click", () => {
-  inventoryPanel.hidden = !inventoryPanel.hidden;
-  if (!inventoryPanel.hidden) {
-    starMapPanel.hidden = true;
-    showShopTab("sell");
-    updateSellUI();
-    shopFuelValue.textContent = Math.ceil(fuelPercent()) + "%";
-  }
-});
-closeInventory.addEventListener("click", () => { inventoryPanel.hidden = true; });
-function updateSellUI() {
-  const available = Math.floor(collectedOre);
-  inventoryOreLabel.textContent = collectedOre.toFixed(1);
-  inventoryCapacityLabel.textContent = collectedOre.toFixed(1) + " / 250";
-  creditValueLabel.textContent = credits.toString();
-  sellAmountInput.max = String(available);
-  if (Number(sellAmountInput.value) > available) sellAmountInput.value = String(Math.max(1, available));
-  const amount = Math.max(0, Math.floor(Number(sellAmountInput.value) || 0));
-  sellButton.disabled = available < 1 || amount < 1 || amount > available;
-  sellPreview.textContent = available > 0
-    ? "You will receive " + (amount * 2) + " CR · " + available + " stone available."
-    : "You have no stone to sell yet.";
-  updateWarpCoreUI();
-}
-function showShopTab(tab) {
-  const selling = tab === "sell";
-  sellView.hidden = !selling;
-  buyView.hidden = selling;
-  sellTab.classList.toggle("active", selling);
-  buyTab.classList.toggle("active", !selling);
-  shopFuelValue.textContent = Math.ceil(fuelPercent()) + "%";
-}
-sellTab.addEventListener("click", () => showShopTab("sell"));
-buyTab.addEventListener("click", () => showShopTab("buy"));
-sellAmountInput.addEventListener("input", updateSellUI);
-sellButton.addEventListener("click", () => {
-  const amount = Math.floor(Number(sellAmountInput.value) || 0);
-  const available = Math.floor(collectedOre);
-  if (amount < 1 || amount > available) return;
-  collectedOre = Math.max(0, collectedOre - amount);
-  credits += amount * 2;
-  sellAmountInput.value = String(Math.max(1, Math.min(available - amount, 1)));
-  updateSellUI();
-  sellPreview.textContent = "Sold " + amount + " stone for " + (amount * 2) + " CR.";
-});
-buyFuelButton.addEventListener("click", () => {
-  if (fuel >= shipStats.fuelCapacity) {
-    buyStatus.textContent = "Your fuel tank is already full.";
-    return;
-  }
-  if (credits < 50) {
-    buyStatus.textContent = "Not enough credits · you need 50 CR.";
-    return;
-  }
-  credits -= 50;
-  fuel = shipStats.fuelCapacity;
-  refreshFuelDisplay();
-  creditValueLabel.textContent = credits.toString();
-  buyStatus.textContent = "Fuel tank refilled · 50 CR spent.";
-  updateWarpCoreUI();
-});
-buyLaserButton.addEventListener("click", () => {
-  if (laserPurchased) return;
-  if (credits < 250) {
-    laserShopStatus.textContent = "NOT ENOUGH CREDITS · NEED 250 CR.";
-    return;
-  }
-  credits -= 250;
-  laserPurchased = true;
-  creditValueLabel.textContent = credits.toString();
-  updateLaserUI();
-  laserShopStatus.textContent = "BASIC LASER INSTALLED · WEAPON READY.";
-  saveCurrentGame(false);
-});
-buyBoosterButton.addEventListener("click", () => {
-  if (boosterPurchased) return;
-  if (credits < 200) { boosterStatus.textContent = "NOT ENOUGH CREDITS · NEED 200 CR."; return; }
-  credits -= 200;
-  boosterPurchased = true;
-  creditValueLabel.textContent = credits.toString();
-  updateBoosterUI();
-  boosterStatus.textContent = "ADVANCED BOOSTERS INSTALLED · BOOST IMPROVED.";
-  saveCurrentGame(false);
-});
-
-buyWarpCoreButton.addEventListener("click", () => {
-  if (warpCorePurchased) return;
-  if (credits < 150) {
-    warpCoreStatus.textContent = "NOT ENOUGH CREDITS · NEED 150 CR.";
-    return;
-  }
-  credits -= 150;
-  warpCorePurchased = true;
-  creditValueLabel.textContent = credits.toString();
-  updateWarpCoreUI();
-  warpCoreStatus.textContent = "UPGRADE INSTALLED · WARP FUEL COST REDUCED BY 5%.";
-  saveCurrentGame(false);
-});
-
-
-let activeShipBlueprint=null;
-let pilotSeatCameraMount=null;
-let shipStats={mass:8,maxSpeed:18,acceleration:7,fuelCapacity:100,counts:{thruster:0,fuel:0}};
-const ship = new THREE.Group();
-const …3677 tokens truncated… (event.clientX - lastLookX) * 0.004;
-  footPitch = THREE.MathUtils.clamp(footPitch - (event.clientY - lastLookY) * 0.003, -1.15, 1.15);
-  lastLookX = event.clientX;
-  lastLookY = event.clientY;
-});
-const stopLook = event => { if (lookPointer === event.pointerId) lookPointer = null; };
-mount.addEventListener("pointerup", stopLook);
-mount.addEventListener("pointercancel", stopLook);
-
-const clock = new THREE.Clock();
-const velocity = new THREE.Vector3();
-
-// Ship cameras are managed independently from the on-foot camera.
-// First person is mounted to the pilot seat; third person is rigidly attached to the same
-// pilot-seat mount (position offset in seat space, orientation copied from the seat).
-const shipCamera = (() => {
-  // Third-person camera is anchored directly to the pilot seat mount.
-  // Zoom changes only the distance behind the seat; no ship-wide bounds scan.
-  const MIN_ZOOM = 2.2;
-  const MAX_ZOOM = 10;
-  const ZOOM_STEP = 0.5;
-  const CAMERA_HEIGHT = 0.45;
-  let zoomDistance = 4.2;
+      activePlanetRadius = system.rad…5215 tokens truncated…oomDistance = 4.2;
   const seatWorldPosition = new THREE.Vector3();
   const seatWorldQuaternion = new THREE.Quaternion();
   const localCameraOffset = new THREE.Vector3();
@@ -1310,6 +1229,7 @@ function animate() {
       const extracted = Math.min(miningTarget.amount, dt * 0.72);
       miningTarget.amount -= extracted;
       collectedOre = Math.min(250, collectedOre + extracted);
+      addDailyContractProgress("mine", extracted);
       updateSellUI();
       miningStatusLabel.textContent = "MINING · " + Math.ceil(miningTarget.amount) + " ORE LEFT";
       if (miningTarget.amount <= 0.01) {
@@ -1421,6 +1341,7 @@ function saveSnapshot() {
     visitedSystems: Array.from(visitedSystems),
     completedMissions: Array.from(completedMissions),
     activeMission: activeMission ? { ...activeMission } : null,
+    dailyContractState: { ...dailyContractState },
     speed, surfaceVelocity, landed, onFoot, landingAssist,
     landingTarget: landingTarget ? landingTarget.toArray() : null,
     pitchTilt, verticalThrust,
@@ -1453,6 +1374,7 @@ function refreshSaveUI() {
   thrustValue.textContent = Math.round(verticalThrust * 100) + "%";
   updateSellUI();
   updateWarpCoreUI();
+  updateDailyContractUI();
   mineButton.classList.toggle("active", miningActive);
   mineButton.textContent = miningActive ? "STOP MINING" : "MINE";
   touchOverlay.classList.toggle("on-foot", onFoot);
@@ -1502,6 +1424,7 @@ function startFreshSave(slotNumber, blueprint) {
   developerModeBackup = null;
   if (developerMode) { captureNormalProgress(); applyDeveloperMode(); }
   visitedSystems.clear(); visitedSystems.add("SOLARA"); completedMissions.clear(); activeMission = null;
+  dailyContractState = { date: utcDateString(), progress: 0, claimed: false, streak: 0, lastClaimDate: "" };
   footRadial.set(0,1,0); footHeading.set(0,0,-1); footPitch = 0; footYaw = 0;
   miningActive = false; miningTarget = null; previousMiningStatus = "";
   mineButton.classList.remove("active"); mineButton.textContent = "MINE";
@@ -1559,6 +1482,15 @@ function loadSave(slotNumber) {
   completedMissions.clear();
   (Array.isArray(snapshot.completedMissions) ? snapshot.completedMissions : []).forEach(id => { if (typeof id === "string") completedMissions.add(id); });
   activeMission = snapshot.activeMission && typeof snapshot.activeMission === "object" ? { ...snapshot.activeMission } : null;
+  const savedDaily = snapshot.dailyContractState;
+  dailyContractState = savedDaily && typeof savedDaily === "object" ? {
+    date: typeof savedDaily.date === "string" ? savedDaily.date : utcDateString(),
+    progress: Number.isFinite(Number(savedDaily.progress)) ? Math.max(0, Math.min(20, Number(savedDaily.progress))) : 0,
+    claimed: Boolean(savedDaily.claimed),
+    streak: Number.isFinite(Number(savedDaily.streak)) ? Math.max(0, Math.min(9999, Math.floor(Number(savedDaily.streak)))) : 0,
+    lastClaimDate: typeof savedDaily.lastClaimDate === "string" ? savedDaily.lastClaimDate : ""
+  } : { date: utcDateString(), progress: 0, claimed: false, streak: 0, lastClaimDate: "" };
+  ensureDailyContractCurrent();
   speed = Number(snapshot.speed)||0;
   surfaceVelocity = Number(snapshot.surfaceVelocity)||0;
   landed = Boolean(snapshot.landed);
@@ -1675,6 +1607,7 @@ saveGameButton.addEventListener("click", () => {
   if (!saveCurrentGame(true)) setStatus("NO ACTIVE SAVE SLOT");
 });
 setInterval(() => { if (gameStarted && activeSaveSlot !== null) saveCurrentGame(false); }, 5000);
+setInterval(updateDailyContractUI, 60000);
 addEventListener("pagehide", () => { saveCurrentGame(false); });
 addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") saveCurrentGame(false); });
 
