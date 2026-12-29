@@ -5,6 +5,17 @@ const speedLabel = document.querySelector("#speed");
 const regionLabel = document.querySelector("#region");
 const statusLabel = document.querySelector("#flight-status");
 const flightAssistValue = document.querySelector("#flight-assist-value");
+const stationDockPrompt = document.querySelector("#station-dock-prompt");
+const stationDockName = document.querySelector("#station-dock-name");
+const dockStationButton = document.querySelector("#dock-station-button");
+const stationPanel = document.querySelector("#station-panel");
+const stationTitle = document.querySelector("#station-title");
+const stationCredits = document.querySelector("#station-credits");
+const stationRefuelButton = document.querySelector("#station-refuel");
+const stationSellOreButton = document.querySelector("#station-sell-ore");
+const stationServiceStatus = document.querySelector("#station-service-status");
+const stationLaunchButton = document.querySelector("#station-launch");
+const stationCloseButton = document.querySelector("#station-close");
 const loading = document.querySelector("#loading");
 const landingButton = document.querySelector("#landing-assist");
 const exitButton = document.querySelector("#exit-ship");
@@ -174,6 +185,8 @@ let activePlanetRadius = planetRadius;
 let activeAtmosphereRadius = planetRadius + 8.5;
 let activeLandingHeight = planetRadius + 0.8;
 let activePlanet;
+let nearStation = null;
+let dockedAtStation = null;
 const planet = new THREE.Mesh(
   new THREE.SphereGeometry(planetRadius, 80, 64),
   new THREE.MeshStandardMaterial({ color: 0x245c82, roughness: 0.96, metalness: 0.01 })
@@ -428,6 +441,45 @@ function generatePlanetTerrain(planetMesh, radius, planetName) {
   }
 }
 for (const system of starSystems) generatePlanetTerrain(system.planet, system.radius, system.planetName);
+
+// Small original orbital ports give every system a tangible place to refuel and trade.
+const stationMaterials = {
+  frame: new THREE.MeshStandardMaterial({ color: 0x506a80, metalness: 0.78, roughness: 0.28 }),
+  trim: new THREE.MeshStandardMaterial({ color: 0x78d6ee, emissive: 0x125a77, emissiveIntensity: 0.75, metalness: 0.55, roughness: 0.22 }),
+  panel: new THREE.MeshStandardMaterial({ color: 0x253b51, metalness: 0.4, roughness: 0.5 }),
+  solar: new THREE.MeshStandardMaterial({ color: 0x183e5a, emissive: 0x071b2a, metalness: 0.5, roughness: 0.35 })
+};
+const spaceStations = starSystems.map((system, index) => {
+  const root = new THREE.Group();
+  root.name = system.planetName + " Orbital Port";
+  root.position.copy(system.planet.getWorldPosition(new THREE.Vector3()));
+  root.position.z += system.radius + 23;
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(13, 0.8, 9, 48), stationMaterials.trim);
+  root.add(ring);
+  const habitat = new THREE.Mesh(new THREE.BoxGeometry(9, 8, 12), stationMaterials.frame);
+  habitat.position.z = -1;
+  root.add(habitat);
+  const spine = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.8, 13, 10), stationMaterials.frame);
+  spine.rotation.x = Math.PI / 2;
+  spine.position.z = 8;
+  root.add(spine);
+  const beacon = new THREE.Mesh(new THREE.SphereGeometry(2, 12, 10), stationMaterials.trim);
+  beacon.position.z = 14;
+  root.add(beacon);
+  for (const side of [-1, 1]) {
+    const array = new THREE.Mesh(new THREE.BoxGeometry(13, 0.45, 7), stationMaterials.solar);
+    array.position.set(side * 17, 0, -1);
+    root.add(array);
+    const mast = new THREE.Mesh(new THREE.BoxGeometry(7, 0.28, 0.28), stationMaterials.trim);
+    mast.position.set(side * 17, 0.28, -1);
+    root.add(mast);
+    const pod = new THREE.Mesh(new THREE.BoxGeometry(4, 4, 6), stationMaterials.panel);
+    pod.position.set(side * 8, 0, -8);
+    root.add(pod);
+  }
+  scene.add(root);
+  return { index, system, root, name: system.home ? "AURELIA ORBITAL EXCHANGE" : system.planetName + " RELAY PORT" };
+});
 
 // Winding meteor streams connect the known star systems.
 const meteorRoutes = [];
@@ -702,6 +754,120 @@ function startMission(mission) {
   updateMissionProgress();
   renderStarMap();
 }
+function stationPose(station) {
+  const position = station.root.getWorldPosition(new THREE.Vector3());
+  const rotation = station.root.getWorldQuaternion(new THREE.Quaternion());
+  const normal = new THREE.Vector3(0, 0, 1).applyQuaternion(rotation).normalize();
+  return { position, normal };
+}
+function updateStationDockPrompt() {
+  if (!gameStarted || landed || onFoot || dockedAtStation || !starMapPanel.hidden || !inventoryPanel.hidden) {
+    nearStation = null;
+    stationDockPrompt.hidden = true;
+    return;
+  }
+  const station = spaceStations.find(item => item.system.planet === activePlanet);
+  if (!station) {
+    nearStation = null;
+    stationDockPrompt.hidden = true;
+    return;
+  }
+  const { position } = stationPose(station);
+  const distance = ship.position.distanceTo(position);
+  nearStation = distance <= 42 ? station : null;
+  stationDockPrompt.hidden = !nearStation;
+  if (nearStation) {
+    stationDockName.textContent = station.name + " · PORT IN RANGE";
+    dockStationButton.textContent = document.documentElement.classList.contains("pc-device") ? "DOCK · " + keyName(keyBindings.dock) : "DOCK AT PORT";
+  }
+}
+function updateStationServices() {
+  if (!dockedAtStation) return;
+  stationTitle.textContent = dockedAtStation.name;
+  stationCredits.textContent = credits.toLocaleString() + " CR";
+  stationRefuelButton.disabled = fuel >= shipStats.fuelCapacity || credits < 50;
+  stationRefuelButton.textContent = fuel >= shipStats.fuelCapacity ? "FUEL TANK FULL" : credits < 50 ? "REFUEL · NEED 50 CR" : "REFUEL · 50 CR";
+  const oreToSell = Math.floor(collectedOre);
+  stationSellOreButton.disabled = oreToSell < 1;
+  stationSellOreButton.textContent = oreToSell ? "SELL " + oreToSell + " ORE · " + (oreToSell * 2) + " CR" : "NO ORE TO SELL";
+}
+function dockAtNearbyStation() {
+  if (!nearStation || dockedAtStation || landed || onFoot) return;
+  const station = nearStation;
+  const { position, normal } = stationPose(station);
+  if (ship.position.distanceTo(position) > 45) return;
+  dockedAtStation = station;
+  nearStation = null;
+  stationDockPrompt.hidden = true;
+  stationPanel.hidden = false;
+  starMapPanel.hidden = true;
+  inventoryPanel.hidden = true;
+  landingAssist = false;
+  landingTarget = null;
+  speed = 0;
+  surfaceVelocity = 0;
+  velocity.set(0, 0, 0);
+  ship.position.copy(position).addScaledVector(normal, 22);
+  ship.quaternion.copy(defaultOrientation.ori);
+  stationServiceStatus.textContent = "DOCKED · " + station.name;
+  updateStationServices();
+  shipCamera.snap();
+  setStatus("DOCKED AT ORBITAL PORT");
+  saveCurrentGame(false);
+}
+function refuelAtStation() {
+  if (!dockedAtStation) return;
+  if (fuel >= shipStats.fuelCapacity) stationServiceStatus.textContent = "FUEL TANK ALREADY FULL";
+  else if (credits < 50) stationServiceStatus.textContent = "REFUEL COSTS 50 CR · NOT ENOUGH CREDITS";
+  else {
+    credits -= 50;
+    fuel = shipStats.fuelCapacity;
+    stationServiceStatus.textContent = "FUEL RESTORED · -50 CR";
+    refreshFuelDisplay();
+    updateSellUI();
+    saveCurrentGame(false);
+  }
+  updateStationServices();
+}
+function sellOreAtStation() {
+  if (!dockedAtStation) return;
+  const amount = Math.floor(collectedOre);
+  if (amount < 1) {
+    stationServiceStatus.textContent = "NO WHOLE ORE AVAILABLE TO SELL";
+    return;
+  }
+  collectedOre -= amount;
+  credits += amount * 2;
+  stationServiceStatus.textContent = "ORE SOLD · +" + (amount * 2) + " CR";
+  updateSellUI();
+  updateStationServices();
+  saveCurrentGame(false);
+}
+function launchFromStation() {
+  if (!dockedAtStation) return;
+  const { position, normal } = stationPose(dockedAtStation);
+  ship.position.copy(position).addScaledVector(normal, 58);
+  ship.quaternion.copy(defaultOrientation.ori);
+  dockedAtStation = null;
+  stationPanel.hidden = true;
+  stationServiceStatus.textContent = "PORT SERVICES READY";
+  speed = 0;
+  surfaceVelocity = 0;
+  velocity.set(0, 0, 0);
+  landed = false;
+  onFoot = false;
+  landingAssist = false;
+  landingTarget = null;
+  shipCamera.snap();
+  setStatus("LAUNCH CLEAR · SAFE FLIGHT PATH");
+  saveCurrentGame(false);
+}
+stationRefuelButton.addEventListener("click", refuelAtStation);
+stationSellOreButton.addEventListener("click", sellOreAtStation);
+stationLaunchButton.addEventListener("click", launchFromStation);
+stationCloseButton.addEventListener("click", launchFromStation);
+dockStationButton.addEventListener("click", dockAtNearbyStation);
+
 function renderStarMap() {
   updateDailyContractUI();
   starMapList.replaceChildren();
@@ -729,7 +895,7 @@ function renderStarMap() {
     const star = document.createElement("strong");
     star.textContent = system.name;
     const planetLabel = document.createElement("span");
-    planetLabel.textContent = "1 PLANET · " + system.planetName;
+    planetLabel.textContent = "1 PLANET · " + system.planetName + " · ORBITAL PORT";
     details.append(star, planetLabel);
     const warp = document.createElement("button");
     warp.className = "star-map-warp";
@@ -737,7 +903,7 @@ function renderStarMap() {
     warp.textContent = system.home ? "HOME" : "WARP";
     warp.disabled = false;
     warp.addEventListener("click", () => {
-      if (onFoot || landed) {
+      if (onFoot || landed || dockedAtStation) {
         setStatus("BOARD YOUR SHIP AND LIFTOFF TO WARP");
         return;
       }
@@ -752,6 +918,8 @@ function renderStarMap() {
       addDailyContractProgress("visit", 1, system.name);
       updateMissionProgress();
       activePlanet = system.planet;
+      dockedAtStation = null;
+      stationPanel.hidden = true;
       activePlanetRadius = system.radius;
       activeAtmosphereRadius = system.radius + (system.home ? 8.5 : 8);
       activeLandingHeight = system.radius + 0.8;
@@ -763,6 +931,7 @@ function renderStarMap() {
       ship.position.copy(planetCenter).add(new THREE.Vector3(0, 0, activePlanetRadius + 48));
       ship.quaternion.copy(defaultOrientation.ori);
       speed = 0;
+      velocity.set(0, 0, 0);
       surfaceVelocity = 0;
       landingAssist = false;
       landingTarget = null;
@@ -777,11 +946,13 @@ function renderStarMap() {
   });
 }
 starMapButton.addEventListener("click", () => {
+  if (dockedAtStation) { stationServiceStatus.textContent = "LAUNCH FROM THE PORT BEFORE OPENING THE STAR MAP"; return; }
   renderStarMap();
   starMapPanel.hidden = !starMapPanel.hidden;
 });
 closeStarMap.addEventListener("click", () => { starMapPanel.hidden = true; });
 inventoryButton.addEventListener("click", () => {
+  if (dockedAtStation) { stationServiceStatus.textContent = "USE THE ORBITAL PORT SERVICES WHILE DOCKED"; return; }
   inventoryPanel.hidden = !inventoryPanel.hidden;
   if (!inventoryPanel.hidden) {
     starMapPanel.hidden = true;
@@ -1066,7 +1237,7 @@ mineButton.addEventListener("click", () => {
 });
 
 const KEY_BINDINGS_KEY = "starforge-keybinds-v1";
-const DEFAULT_KEY_BINDINGS = { forward: "KeyW", backward: "KeyS", left: "KeyA", right: "KeyD", boost: "ShiftLeft", ascend: "KeyE", descend: "KeyQ", pitchUp: "ArrowUp", pitchDown: "ArrowDown", land: "KeyL", interact: "KeyF", flightAssist: "KeyB" };
+const DEFAULT_KEY_BINDINGS = { forward: "KeyW", backward: "KeyS", left: "KeyA", right: "KeyD", boost: "ShiftLeft", ascend: "KeyE", descend: "KeyQ", pitchUp: "ArrowUp", pitchDown: "ArrowDown", land: "KeyL", interact: "KeyF", flightAssist: "KeyB", dock: "KeyG" };
 function readKeyBindings() {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY_BINDINGS_KEY) || "{}");
@@ -1086,7 +1257,7 @@ function keyName(code) {
   return ({ ShiftLeft: "LEFT SHIFT", ShiftRight: "RIGHT SHIFT", ControlLeft: "LEFT CTRL", ControlRight: "RIGHT CTRL", AltLeft: "LEFT ALT", AltRight: "RIGHT ALT", Space: "SPACE", ArrowUp: "↑", ArrowDown: "↓", ArrowLeft: "←", ArrowRight: "→" })[code] || code.toUpperCase();
 }
 function pcFlightHint() {
-  return `${keyName(keyBindings.forward)} / ${keyName(keyBindings.backward)} THRUST · ${keyName(keyBindings.left)} / ${keyName(keyBindings.right)} STEER · ${keyName(keyBindings.pitchUp)} / ${keyName(keyBindings.pitchDown)} PITCH · ${keyName(keyBindings.ascend)} / ${keyName(keyBindings.descend)} VERTICAL · ${keyName(keyBindings.flightAssist)} ASSIST ${flightAssist ? "ON" : "OFF"}`;
+  return `${keyName(keyBindings.forward)} / ${keyName(keyBindings.backward)} THRUST · ${keyName(keyBindings.left)} / ${keyName(keyBindings.right)} STEER · ${keyName(keyBindings.pitchUp)} / ${keyName(keyBindings.pitchDown)} PITCH · ${keyName(keyBindings.ascend)} / ${keyName(keyBindings.descend)} VERTICAL · ${keyName(keyBindings.dock)} DOCK · ${keyName(keyBindings.flightAssist)} ASSIST ${flightAssist ? "ON" : "OFF"}`;
 }
 function pcWalkHint() {
   return `${keyName(keyBindings.forward)} / ${keyName(keyBindings.backward)} / ${keyName(keyBindings.left)} / ${keyName(keyBindings.right)} WALK · MOVE MOUSE TO LOOK · ${keyName(keyBindings.interact)} ENTER SHIP`;
@@ -1231,8 +1402,9 @@ addEventListener("keydown", event => {
   }
   keys.add(event.code);
   if (event.code.startsWith("Arrow") || event.code === "Space") event.preventDefault();
-  if (!event.repeat && event.code === keyBindings.land) landingButton.click();
+  if (!event.repeat && event.code === keyBindings.land && !dockedAtStation) landingButton.click();
   if (!event.repeat && event.code === keyBindings.flightAssist) setFlightAssist(!flightAssist);
+  if (!event.repeat && event.code === keyBindings.dock) dockAtNearbyStation();
   if (!event.repeat && event.code === keyBindings.interact) {
     if (onFoot) enterButton.click();
     else if (landed) exitButton.click();
@@ -1557,6 +1729,10 @@ function animate() {
     previousPlanetPosition.y,
     orbitCenter.z + Math.cos(orbitAngle) * orbitRadius
   );
+  for (const station of spaceStations) {
+    station.system.planet.getWorldPosition(station.root.position);
+    station.root.position.z += station.system.radius + 23;
+  }
   const orbitDelta = planet.position.clone().sub(previousPlanetPosition);
   atmosphere.position.copy(planet.position);
   if (activePlanet === planet) {
@@ -1566,9 +1742,10 @@ function animate() {
   activePlanet.getWorldPosition(planetCenter);
   if (activePlanet !== planet) {
     const activePlanetDelta = planetCenter.clone().sub(previousActivePlanetCenter);
-    if (landed || onFoot) ship.position.add(activePlanetDelta);
+    if (landed || onFoot || dockedAtStation) ship.position.add(activePlanetDelta);
     if (landingTarget) landingTarget.add(activePlanetDelta);
   }
+  updateStationDockPrompt();
 
   const forward = keys.has(keyBindings.forward) || touch.forward;
   const backward = keys.has(keyBindings.backward) || touch.back;
@@ -1648,7 +1825,7 @@ function animate() {
   }
   // Burn fuel while the ship is actually moving under propulsion.
   // Cruise is noticeable, boost burns faster, and vertical ascent uses fuel too.
-  const poweredFlight = !landed && !onFoot && (
+  const poweredFlight = !landed && !onFoot && !dockedAtStation && (
     Math.abs(speed) > 0.35 || (!flightAssist && velocity.length() > 0.35) || verticalThrust > 0 || (ascend && surfaceVelocity < 10)
   );
   if (fuel > 0 && poweredFlight) {
@@ -1688,7 +1865,12 @@ function animate() {
   const distance = radial.length();
   radial.normalize();
 
-  if (landingAssist && landingTarget) {
+  if (dockedAtStation) {
+    const { position, normal } = stationPose(dockedAtStation);
+    ship.position.copy(position).addScaledVector(normal, 22);
+    velocity.set(0, 0, 0);
+    speed = 0;
+  } else if (landingAssist && landingTarget) {
     const toTarget = landingTarget.clone().sub(ship.position);
     const remaining = toTarget.length();
     if (remaining <= 0.3) {
@@ -1742,7 +1924,7 @@ function animate() {
     }
   }
 
-  updateEnemyDrones(dt);
+  if (!dockedAtStation) updateEnemyDrones(dt);
 
   const currentDistance = ship.position.distanceTo(planetCenter);
   updateRegion(currentDistance);
@@ -1750,7 +1932,7 @@ function animate() {
   // Mining automatically locks the nearest intact meteor when it enters range.
   miningLaser.visible = false;
   miningTarget = null;
-  if (miningActive && !landed && !onFoot) {
+  if (miningActive && !landed && !onFoot && !dockedAtStation) {
     let nearestDistance = 58;
     for (const meteor of meteors) {
       if (!meteor.mesh.visible || meteor.amount <= 0) continue;
@@ -1788,7 +1970,7 @@ function animate() {
     miningStatusLabel.textContent = "METEOR SCANNER · READY";
     previousMiningStatus = "";
   } else {
-    miningStatusLabel.textContent = "MINING UNAVAILABLE · BOARD SHIP";
+    miningStatusLabel.textContent = dockedAtStation ? "DOCKED · PORT SERVICES ACTIVE" : "MINING UNAVAILABLE · BOARD SHIP";
   }
   exitButton.hidden = !landed || onFoot;
   if (!onFoot) shipCamera.update(dt);
@@ -1867,6 +2049,7 @@ function saveSnapshot() {
     savedAt: Date.now(),
     shipBlueprint: activeShipBlueprint ? JSON.parse(JSON.stringify(activeShipBlueprint)) : null,
     activeSystemIndex: Math.max(0, starSystems.findIndex(system => system.planet === activePlanet)),
+    dockedStationIndex: dockedAtStation ? dockedAtStation.index : null,
     shipPosition: ship.position.toArray(),
     shipQuaternion: ship.quaternion.toArray(),
     homeOrbitAngle: orbitAngle,
@@ -1943,6 +2126,9 @@ function startFreshSave(slotNumber, blueprint) {
   if(!applyShipBlueprint(blueprint)){setStatus("SELECT A VALID SHIP BLUEPRINT");return;}
   activeSaveSlot = slotNumber;
   saveGameButton.textContent = "SAVE " + slotNumber;
+  dockedAtStation = null;
+  nearStation = null;
+  stationPanel.hidden = true;
   activePlanet = starSystems[0].planet;
   activePlanetRadius = starSystems[0].radius;
   activeAtmosphereRadius = activePlanetRadius + 8.5;
@@ -1992,6 +2178,8 @@ function loadSave(slotNumber) {
   activeSaveSlot = slotNumber;
   saveGameButton.textContent = "SAVE " + slotNumber;
   const systemIndex = Math.max(0,Math.min(starSystems.length-1,Number(snapshot.activeSystemIndex)||0));
+  dockedAtStation = Number.isInteger(snapshot.dockedStationIndex) && snapshot.dockedStationIndex === systemIndex ? spaceStations[systemIndex] : null;
+  nearStation = null;
   activePlanet = starSystems[systemIndex].planet;
   activePlanetRadius = starSystems[systemIndex].radius;
   activeAtmosphereRadius = activePlanetRadius + (systemIndex === 0 ? 8.5 : 8);
@@ -2097,6 +2285,11 @@ function loadSave(slotNumber) {
   renderStarMap();
   refreshSaveUI();
   refreshDeveloperModeUI();
+  stationPanel.hidden = !dockedAtStation;
+  if (dockedAtStation) {
+    stationServiceStatus.textContent = "DOCKED · " + dockedAtStation.name;
+    updateStationServices();
+  }
   // Reposition using the same camera controller used during normal flight.
   if (!onFoot) shipCamera.snap();
   setStatus("SAVE " + slotNumber + " LOADED");
