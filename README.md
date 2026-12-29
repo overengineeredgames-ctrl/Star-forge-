@@ -2,7 +2,7 @@
 
 **Your universe. Your civilization.**
 
-STARFORGE is an ambitious space-civilization sandbox concept. This repository contains the first browser prototype.
+STARFORGE is a fan-made browser remake inspired by Starcrest on Steam. It is an independent project and is not affiliated with Starcrest's developers or publisher.
 
 ## Current prototype
 
@@ -11,6 +11,7 @@ STARFORGE is an ambitious space-civilization sandbox concept. This repository co
 - A controllable scout ship
 - Keyboard controls on desktop and touch controls on mobile
 - Three local save slots with JSON backup and restore
+- Rotating daily contracts for exploration, mining, and combat, with credit rewards and save-specific streaks
 - A ship builder with saved blueprints
 - Built as a static site for GitHub Pages
 
@@ -30,6 +31,10 @@ Open `index.html` through a local static web server, or publish the repository w
 ## Save backups
 
 Open **Single Player** and choose **Back Up Saves** to download all three local save slots as a JSON file. On another browser or device, choose **Restore Saves** and select that file. Restoring replaces the save slots currently stored in that browser. Save data stays in browser storage until you back it up.
+
+## Daily contracts
+
+Open the star map during a save to see the UTC daily contract. Contracts rotate between visiting a system, mining meteor ore, and destroying patrol drones. Claim the credit reward before the daily reset to build a streak; consecutive claims add a small bonus, capped at 100 CR. Contract progress and streaks are stored with each save slot.
 
 ## Project structure
 
