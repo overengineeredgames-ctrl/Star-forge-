@@ -30,6 +30,16 @@ button.active{background:#126078;border-color:#65dff2}
 #testHud{display:none;position:absolute;z-index:30;top:51px;left:8px;right:8px;pointer-events:none}
 #testHud button{pointer-events:auto;background:#173a50;border-color:#65dff2;padding:9px 14px;font-size:11px}
 #testInfo{margin-top:7px;display:inline-block;background:#101f30dd;padding:7px 10px;border-radius:7px;font-size:10px;color:#bcecff}
+#saveDialog{display:none;position:fixed;z-index:100;inset:0;background:#050b12cc;align-items:center;justify-content:center;padding:18px}
+#saveDialog.open{display:flex}
+.save-card{width:min(340px,100%);padding:18px;background:#142337;border:1px solid #65dff2;border-radius:14px;box-shadow:0 14px 50px #000b}
+.save-card h2{margin:0 0 7px;color:#65dff2;font-size:18px}
+.save-card p{margin:0 0 14px;color:#a9c0d3;font-size:12px}
+.save-card label{display:block;margin-bottom:6px;color:#d9eafa;font-size:11px}
+.save-card input{width:100%;padding:11px;background:#091421;border:1px solid #45647e;border-radius:8px;color:white;font-size:14px;user-select:text;-webkit-user-select:text}
+.save-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+.save-actions button{padding:9px 12px}
+#saveToast{display:none;position:fixed;z-index:110;left:50%;bottom:60px;transform:translateX(-50%);padding:10px 14px;background:#143b3e;border:1px solid #65dff2;border-radius:9px;color:#e4fbff;font-size:12px;white-space:nowrap;box-shadow:0 6px 22px #0008}
 #rotateWarning{display:none;position:fixed;z-index:1000;inset:0;background:#091321;align-items:center;justify-content:center;text-align:center;padding:25px}
 .warning-content{max-width:300px}
 .warning-icon{font-size:65px;margin-bottom:15px}
@@ -42,7 +52,7 @@ button.active{background:#126078;border-color:#65dff2}
 <header>
 <button id="menuButton" onclick="returnToMenu()">← MENU</button>
 <div class="brand"><strong>STARFORGE</strong><small>SHIP BUILDER</small></div>
-<div class="header-actions" id="headerActions"><button onclick="saveShip()">SAVE</button><button class="active" onclick="enterTestMode()">▶ TEST</button></div>
+<div class="header-actions" id="headerActions"><button onclick="openSaveDialog()">SAVE</button><button class="active" onclick="enterTestMode()">▶ TEST</button></div>
 </header>
 <div id="scene"></div>
 <div id="toolbar">
@@ -64,6 +74,8 @@ button.active{background:#126078;border-color:#65dff2}
 <div id="cameraPad" class="control-pad"><div class="pad-icon">📷</div><small>CAMERA</small></div>
 <div id="tools"></div>
 <div id="testHud"><button onclick="exitTestMode()">← RETURN TO BUILDER</button><div id="testInfo">TEST FLIGHT · NAVIGATION PAD TO MOVE · CAMERA PAD TO LOOK</div></div>
+<div id="saveDialog" role="dialog" aria-modal="true" aria-labelledby="saveTitle"><form class="save-card" id="saveForm"><h2 id="saveTitle">Save your ship</h2><p>Give this design a name for your hangar.</p><label for="shipName">Ship name</label><input id="shipName" name="shipName" maxlength="32" autocomplete="off" placeholder="e.g. Star Runner" required><div class="save-actions"><button type="button" onclick="closeSaveDialog()">CANCEL</button><button class="active" type="submit">SAVE SHIP</button></div></form></div>
+<div id="saveToast" role="status" aria-live="polite"></div>
 <div id="rotateWarning"><div class="warning-content"><div class="warning-icon">📱 ↻</div><h2>STARFORGE</h2><p>Please rotate your phone sideways to use the Ship Builder.</p></div></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script>
@@ -192,15 +204,20 @@ renderer.domElement.addEventListener("click",event=>{if(testMode)return;if(suppr
 function rotateSelected(axis){if(!selectedMesh||testMode)return;snapshot();selectedMesh.rotation[axis]+=Math.PI/2;updateGizmo();updateStatus()}
 function removeSelected(){if(!selectedMesh||testMode)return;snapshot();scene.remove(selectedMesh);objects=objects.filter(o=>o!==selectedMesh);selectBlock(null)}
 function undo(){if(!history.length||testMode)return;const previous=history.pop();objects.forEach(o=>scene.remove(o));objects=[];previous.forEach(d=>{const m=addBlock(d.type,new THREE.Vector3(...d.position));m.rotation.set(d.rotation[0],d.rotation[1],d.rotation[2]);m.scale.set(...(d.scale||dimensions[d.type]))});selectBlock(null)}
-function saveShip(){
- if(!objects.length){alert("Build your ship first.");return}
- const name=prompt("Name your ship:");
- if(!name||!name.trim())return;
+let saveToastTimer;
+function showSaveToast(message){const toast=document.getElementById("saveToast");toast.textContent=message;toast.style.display="block";clearTimeout(saveToastTimer);saveToastTimer=setTimeout(()=>toast.style.display="none",2600)}
+function openSaveDialog(){if(!objects.length){showSaveToast("Build your ship first, then save it.");return}const dialog=document.getElementById("saveDialog"),input=document.getElementById("shipName");dialog.classList.add("open");input.value="";setTimeout(()=>input.focus(),0)}
+function closeSaveDialog(){document.getElementById("saveDialog").classList.remove("open")}
+document.getElementById("saveForm").addEventListener("submit",event=>{event.preventDefault();saveShip(document.getElementById("shipName").value)})
+function saveShip(name){
+ if(!objects.length){closeSaveDialog();showSaveToast("Build your ship first, then save it.");return}
+ if(!name||!name.trim()){document.getElementById("shipName").focus();return}
  const data={id:"ship-"+Date.now(),name:name.trim().slice(0,32),createdAt:Date.now(),format:"STARFORGE-SHIP-V4",components:objects.map(o=>({type:o.userData.type,position:o.position.toArray(),rotation:[o.rotation.x,o.rotation.y,o.rotation.z],scale:o.scale.toArray()}))};
  let library=[];try{library=JSON.parse(localStorage.getItem("starforge-ship-library-v1")||"[]")}catch(e){library=[]}
  if(!Array.isArray(library))library=[];
  library.push(data);
- try{localStorage.setItem("starforge-ship-library-v1",JSON.stringify(library));alert('Saved "'+data.name+'" to your hangar.')}catch(e){alert("Device storage is full; ship could not be saved.");return}
+ try{localStorage.setItem("starforge-ship-library-v1",JSON.stringify(library))}catch(e){closeSaveDialog();showSaveToast("Device storage is full; ship could not be saved.");return}
+ closeSaveDialog();showSaveToast('Saved "'+data.name+'" to your hangar.');
  const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=data.name.replace(/[^a-z0-9-_]/gi,"_")+".json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)
 }
 let testObjects=[],testShip=new THREE.Group(),systemObjects=[],testVelocity=new THREE.Vector3();
