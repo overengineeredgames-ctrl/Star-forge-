@@ -272,6 +272,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #83d8ff;outline-offset:3p
 .save-slot-main span{display:block;margin-top:6px;color:#92b1ce;font-size:9px;line-height:1.4}
 .save-slot-main.empty{border-style:dashed;background:#0b1726;color:#a6cce6}
 .save-slot-delete{width:42px;border:1px solid #60434a;border-radius:7px;background:#281820;color:#e6a8ad;font-size:9px;font-weight:900;letter-spacing:.08em;touch-action:manipulation}
+.save-tools{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.save-tools .menu-button{margin:0;min-height:42px;font-size:9px;letter-spacing:.08em}.save-transfer-status{min-height:14px;margin:8px 0 0!important;color:#83cbed!important;font-size:10px!important}
 .save-back{width:100%;margin-top:16px;border:1px solid #3a536d;background:#101d2d;color:#b9d3eb}
 .save-game-button{border-color:#47708d;color:#bdeaff}
 @media(max-width:420px){.save-selector-card{padding:22px 14px}.save-slot{padding:7px}}
@@ -406,3 +407,4 @@ html,body,#game{height:100%;height:100dvh;min-height:0}
 @media(max-width:420px){.settings-card,.faction-card{padding:20px 14px}.faction-card{max-height:calc(100dvh - 20px)}}
 
 #ship-picker .save-selector-card{border-color:#397da3}#ship-picker-builder{width:100%;margin-top:14px}#ship-builder-button{border:1px solid #4c8eae;background:linear-gradient(135deg,#123c56,#0a2034);color:#bdeeff}
+
