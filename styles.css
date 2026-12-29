@@ -168,6 +168,19 @@ button:focus-visible,a:focus-visible{outline:2px solid #83d8ff;outline-offset:3p
 .star-map-details strong{color:#e5f4ff;font-size:10px;letter-spacing:.12em}
 .star-map-details span{color:#819ab4;font-size:8px;letter-spacing:.08em}
 .star-map-warp{min-width:62px;padding:8px 9px;border:1px solid #397da3;border-radius:6px;background:#0d3551;color:#aee7ff;font-size:8px;font-weight:900;letter-spacing:.1em;touch-action:manipulation}
+.station-dock-prompt{position:fixed;z-index:16;top:64px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:9px;max-width:calc(100vw - 24px);padding:7px 9px;border:1px solid #4b829e;border-radius:8px;background:#071727eF;box-shadow:0 8px 24px #0007;white-space:nowrap}
+.station-dock-prompt[hidden]{display:none}
+.station-dock-prompt span{overflow:hidden;color:#a9cce1;font-size:7px;font-weight:900;letter-spacing:.08em;text-overflow:ellipsis}
+.station-dock-prompt button{min-height:31px;padding:0 10px;border:1px solid #63c8e8;border-radius:6px;background:#11415c;color:#d7f6ff;font-size:8px;font-weight:950;letter-spacing:.1em;touch-action:manipulation}
+.station-panel{top:50%;left:50%;z-index:35;width:min(390px,calc(100vw - 28px));max-height:calc(100dvh - 32px);transform:translate(-50%,-50%)}
+.station-intro{margin:12px 0;color:#9bb0c5;font-size:10px;line-height:1.55}
+.station-wallet{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0;padding:11px;border:1px solid #665638;border-radius:7px;background:#211c12;color:#c8b17e;font-size:8px;font-weight:900;letter-spacing:.12em}
+.station-wallet strong{color:#ffe4a3;font-size:15px}
+.station-services{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.station-services button{min-height:42px;padding:7px;border:1px solid #467a98;border-radius:7px;background:linear-gradient(135deg,#123b55,#0a2439);color:#c7edff;font-size:8px;font-weight:900;letter-spacing:.08em;touch-action:manipulation}
+.station-services button:disabled{border-color:#354454;background:#111d2a;color:#617286;opacity:.8}
+.station-service-status{min-height:14px;margin:9px 0;color:#8bc8e4;font-size:8px;line-height:1.5;letter-spacing:.08em}
+.station-launch{width:100%;min-height:38px}
 .star-map-warp:disabled{border-color:#34465a;background:#111d2b;color:#718197}
 .star-map-footer{margin-top:10px;color:#6f89a5;font-size:8px;letter-spacing:.12em;text-align:center}
 @media(pointer:coarse),(max-width:700px){
