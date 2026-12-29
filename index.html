@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
   <meta name="theme-color" content="#050914" />
   <meta name="description" content="STARFORGE — your universe, your civilization." />
-  <title>STARFORGE — Version 0.8</title>
+  <title>STARFORGE — Version 0.9</title>
   <link rel="icon" type="image/svg+xml" href="./assets/starforge-icon.svg" />
-  <link rel="stylesheet" href="./styles.css?v=save-backup-0.8-1" />
+  <link rel="stylesheet" href="./styles.css?v=daily-contracts-0.9-1" />
   <script type="importmap">
     {
       "imports": {
@@ -28,7 +28,7 @@
           <button class="menu-button disabled" type="button" disabled aria-disabled="true">MULTIPLAYER <span>COMING SOON</span></button>
           <button class="menu-button" id="settings-button" type="button">SETTINGS</button>
         </div>
-        <div class="menu-footer">GAME VERSION <span>0.8</span></div>
+        <div class="menu-footer">GAME VERSION <span>0.9</span></div>
       </div>
     </section>
     <section id="save-selector" class="save-selector" hidden aria-label="Saved games">
@@ -90,7 +90,7 @@
         <button id="inventory-button" class="inventory-button" type="button" aria-label="Open galactic shop"><span>🏪</span> SHOP</button>
         <button id="save-game-button" class="inventory-button save-game-button" type="button">SAVE</button>
       </div>
-      <div class="build-tag">GAME VERSION <span>0.8</span></div>
+      <div class="build-tag">GAME VERSION <span>0.9</span></div>
       <div class="fuel-panel" aria-label="Ship fuel">
         <div class="fuel-heading"><span>FUEL</span><strong id="fuel-value">100%</strong></div>
         <div class="fuel-track"><div id="fuel-fill" class="fuel-fill"></div></div>
@@ -105,6 +105,13 @@
         <div class="map-orbit map-orbit-one"></div><div class="map-orbit map-orbit-two"></div>
         <div class="map-star map-star-home">✦</div><i class="map-planet map-planet-home"></i><div class="map-star map-star-blue">✦</div><i class="map-planet map-planet-blue"></i><div class="map-star map-star-pink">✦</div><i class="map-planet map-planet-pink"></i>
         <div class="map-route"></div>
+      </div>
+      <div class="daily-contract" aria-labelledby="daily-contract-heading">
+        <div class="daily-contract-heading"><span id="daily-contract-heading">DAILY CONTRACT</span><span id="daily-contract-reset"></span></div>
+        <strong id="daily-contract-title">LOADING CONTRACT…</strong>
+        <div class="daily-contract-track"><div id="daily-contract-fill"></div></div>
+        <div class="daily-contract-footer"><span id="daily-contract-progress"></span><span id="daily-contract-streak"></span></div>
+        <button id="daily-contract-claim" class="daily-contract-claim" type="button" hidden>CLAIM REWARD</button>
       </div>
       <div class="star-map-subtitle">MISSIONS · CHOOSE A DESTINATION OR TOUR THE GALAXY</div>
       <div id="mission-progress" class="mission-progress">NO ACTIVE MISSION</div>
